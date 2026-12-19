@@ -4,74 +4,36 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>popn_clear - Sran交流室</title>
-    <link rel="stylesheet" href="./styles.css?v=20260817-3" />
-    <link rel="stylesheet" href="./srandom-lounge.css?v=20260817-2" />
+    <link rel="icon" href="./icon/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
+    <link rel="stylesheet" href="./styles.css?v=20261219-1" />
+    <link rel="stylesheet" href="./community.css?v=20261219-1" />
+    <link rel="stylesheet" href="./srandom-lounge.css?v=20261219-1" />
   </head>
-  <body>
+  <body class="shuffle-room">
+    <header class="site-head" data-page="room"></header>
     <div class="app-shell lounge-shell">
-      <header class="topbar">
-        <a class="brand" href="./index.html" aria-label="popn_clear home">
-          <span class="brand-mark">pc</span>
-          <span>
-            <strong>popn_clear</strong>
-            <small>S-RANDOM community</small>
-          </span>
-        </a>
-
-        <nav class="level-nav" aria-label="难度表页面">
-          <a class="level-pill nav-link-pill muted" href="./sheet.html?level=46">46</a>
-          <a class="level-pill nav-link-pill muted" href="./sheet.html?level=47">47</a>
-          <a class="level-pill nav-link-pill muted" href="./sheet.html?level=48">48</a>
-          <a class="level-pill nav-link-pill muted" href="./sheet.html?level=49">49</a>
-          <a class="level-pill nav-link-pill muted" href="./sheet.html?level=50">50</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=1">Sran1</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=2">Sran2</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=3">Sran3</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=4">Sran4</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=5">Sran5</a>
-        </nav>
-
-        <div class="profile-menu">
-          <button class="profile-chip" id="profile-menu-toggle" type="button" aria-expanded="false" aria-haspopup="true">
-            <span class="profile-dot"></span>
-            <span id="lounge-profile-name">guest</span>
-          </button>
-          <div class="profile-dropdown" id="profile-dropdown" hidden>
-            <button type="button" data-auth-action="login">
-              <span class="menu-icon">in</span>
-              <span><strong>登录</strong><small>邮箱和密码</small></span>
-            </button>
-            <button type="button" data-auth-action="register">
-              <span class="menu-icon">+</span>
-              <span><strong>注册账号</strong><small>创建玩家 ID</small></span>
-            </button>
-            <button type="button" data-auth-action="logout">
-              <span class="menu-icon">out</span>
-              <span><strong>退出登录</strong><small>回到 guest</small></span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main class="lounge-grid sran-community-grid">
-        <section class="lounge-main sran-community-main">
-          <nav class="room-switcher" aria-label="交流室类型">
-            <a href="./lounge.html">Lv46–50交流室</a>
-            <a class="active" href="./srandom-lounge.html" aria-current="page">Sran交流室</a>
-          </nav>
-
           <div class="lounge-heading sran-community-heading">
             <div>
-              <p class="eyebrow">S-RANDOM community room</p>
-              <h1>Sran交流室</h1>
-              <p class="sran-community-copy">汇总 Sran1–5 的 EASY-CLEAR、CLEAR、FAIL 与未游玩记录。</p>
+              <p class="eyebrow">community room</p>
+              <h1>Sran 交流室</h1>
             </div>
             <div class="lounge-actions">
-              <button class="ghost-button hide-preview" id="community-hide" type="button">隐藏我的 Sran 数据</button>
-              <button class="ghost-button submit-preview" id="community-submit" type="button">提交全部 Sran 记录</button>
+              <button class="ghost-button hide-preview" id="community-hide" type="button">隐藏我的数据</button>
+              <button class="ghost-button submit-preview" id="community-submit" type="button">分享全部 Sran 成绩</button>
             </div>
           </div>
 
+      <main class="lounge-grid">
+        <section class="lounge-main">
+          <div class="board-head">
+            <h2 data-icon="medal">玩家排行</h2>
+          <nav class="room-switcher" aria-label="交流室类型">
+            <a href="./lounge.html">常规难度</a>
+            <a class="active" href="./srandom-lounge.html" aria-current="page">S-RANDOM</a>
+          </nav>
+
+          </div>
           <div class="sran-room-stats" aria-label="Sran交流室数据范围">
             <span><strong id="catalog-total">1450</strong> 首歌曲</span>
             <span><strong>5</strong> 张难度表</span>
@@ -172,10 +134,13 @@
       </section>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js"></script>
-    <script src="./srandom-data.js?v=20260817-2"></script>
-    <script src="./srandom-community-data.js?v=20260817-2"></script>
-    <script src="./srandom-lounge.js?v=20260817-2"></script>
+    <!-- cloud-client -->
+    <script src="./vendor/supabase-2.120.1.js"></script>
+    <script src="./supabase-config.js?v=20261219-1"></script>
+    <!-- /cloud-client -->
+    <script src="./ui.js?v=20261219-1"></script>
+    <script src="./srandom-data.js?v=20261219-1"></script>
+    <script src="./srandom-community-data.js?v=20261219-1"></script>
+    <script src="./srandom-lounge.js?v=20261219-1"></script>
   </body>
 </html>

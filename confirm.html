@@ -3,25 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>popn_clear - 注册完成</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <title>popn_clear - 账号登录</title>
+    <link rel="icon" href="./icon/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
+    <link rel="stylesheet" href="./styles.css?v=20261219-1" />
   </head>
   <body>
+    <header class="site-head" data-page="home"></header>
     <div class="app-shell confirm-shell">
-      <header class="topbar">
-        <a class="brand" href="./index.html" aria-label="popn_clear home">
-          <span class="brand-mark">pc</span>
-          <span>
-            <strong>popn_clear</strong>
-            <small>community board</small>
-          </span>
-        </a>
-      </header>
-
       <main class="confirm-panel" aria-live="polite">
         <p class="eyebrow">account ready</p>
-        <h1 id="confirm-title">注册完成</h1>
-        <p id="confirm-copy">邮箱已经确认完成。现在可以登录，然后把点灯数据提交到交流室。</p>
+        <h1 id="confirm-title">账号登录</h1>
+        <p id="confirm-copy">注册无需确认邮箱。请使用邮箱和密码登录，然后把点灯数据提交到交流室。</p>
         <div class="confirm-actions">
           <a class="modal-primary" href="./lounge.html?auth=login">去交流室登录</a>
           <a class="ghost-button" href="./index.html">回到首页</a>
@@ -29,6 +22,11 @@
       </main>
     </div>
 
-    <script src="./confirm.js"></script>
+    <!-- cloud-client -->
+    <script src="./vendor/supabase-2.120.1.js"></script>
+    <script src="./supabase-config.js?v=20261219-1"></script>
+    <!-- /cloud-client -->
+    <script src="./ui.js?v=20261219-1"></script>
+    <script src="./confirm.js?v=20261219-1"></script>
   </body>
 </html>

@@ -1,135 +1,73 @@
 <!doctype html>
-<html lang="ja">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>popn_clear - 难度表</title>
-    <link rel="stylesheet" href="./styles.css?v=20260820-1" />
+    <link rel="icon" href="./icon/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
+    <link rel="stylesheet" href="./styles.css?v=20261219-1" />
+    <link rel="stylesheet" href="./sheet.css?v=20261219-1" />
   </head>
   <body class="sheet-page">
+    <header class="site-head" data-page="sheet"></header>
     <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="./index.html" aria-label="popn_clear home">
-          <span class="brand-mark">pc</span>
-          <span>
-            <strong>popn_clear</strong>
-            <small>clear lamp sheet</small>
-          </span>
-        </a>
-
-        <nav class="level-nav" aria-label="level">
-          <button class="level-pill active" type="button" data-level="46">46</button>
-          <button class="level-pill muted" type="button" data-level="47">47</button>
-          <button class="level-pill muted" type="button" data-level="48">48</button>
-          <button class="level-pill muted" type="button" data-level="49">49</button>
-          <button class="level-pill muted" type="button" data-level="50">50</button>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=1">Sran1</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=2">Sran2</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=3">Sran3</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=4">Sran4</a>
-          <a class="level-pill nav-link-pill sran-nav-pill muted" href="./srandom.html?table=5">Sran5</a>
+      <div class="level-row">
+        <nav class="level-nav" aria-label="选择等级">
+          <button class="level-pill" type="button" data-level="46">Lv.46</button>
+          <button class="level-pill" type="button" data-level="47">Lv.47</button>
+          <button class="level-pill" type="button" data-level="48">Lv.48</button>
+          <button class="level-pill" type="button" data-level="49">Lv.49</button>
+          <button class="level-pill" type="button" data-level="50">Lv.50</button>
         </nav>
-
-        <div class="profile-actions">
-          <div class="sync-actions" aria-label="record sync actions">
-            <button class="sync-button" type="button" data-action="save-local" title="保存到浏览器缓存">
-              <span>↥</span>
-              上传至本地
-            </button>
-            <button class="sync-button" type="button" data-action="save-account" title="登录后同步到账号">
-              <span>↥</span>
-              上传至账号
-            </button>
-            <button class="sync-button" type="button" data-action="load-local" title="从浏览器缓存恢复">
-              <span>↧</span>
-              本地加载
-            </button>
-            <button class="sync-button" type="button" data-action="load-account" title="登录后读取账号记录">
-              <span>↧</span>
-              从账号加载
-            </button>
-          </div>
-          <a class="icon-button room-button" href="./lounge.html" aria-label="进入交流室" title="交流室">🏠</a>
-          <div class="profile-menu">
-            <button class="profile-chip" id="profile-menu-toggle" type="button" aria-expanded="false" aria-haspopup="true">
-              <span class="profile-dot"></span>
-              <span id="profile-name">guest</span>
-            </button>
-            <div class="profile-dropdown" id="profile-dropdown" hidden>
-              <button type="button" data-auth-action="login">
-                <span class="menu-icon">in</span>
-                <span>
-                  <strong>登录</strong>
-                  <small>邮箱和密码</small>
-                </span>
-              </button>
-              <button type="button" data-auth-action="register">
-                <span class="menu-icon">+</span>
-                <span>
-                  <strong>注册账号</strong>
-                  <small>创建玩家 ID</small>
-                </span>
-              </button>
-              <button type="button" data-auth-action="logout">
-                <span class="menu-icon">out</span>
-                <span>
-                  <strong>退出登录</strong>
-                  <small>回到 guest</small>
-                </span>
-              </button>
-            </div>
-          </div>
+        <div class="sync-actions" aria-label="备份与同步">
+          <button class="sync-button" data-action="save-local" data-icon="upload" title="在此浏览器中另存一份当前等级的备份">本地备份</button>
+          <button class="sync-button" data-action="load-local" data-icon="download" title="从此浏览器恢复当前等级的备份">恢复备份</button>
+          <button class="sync-button" data-action="load-account" data-icon="download">账号加载</button>
+          <button class="sync-button" data-action="save-account" data-icon="upload" title="同步本级成绩，并在交流室更新排名与动态">上传账号</button>
         </div>
-      </header>
-
+      </div>
       <main class="main-grid">
         <aside class="side-panel">
-          <div class="level-title">
-            <span>Difficulty</span>
-            <strong id="current-level">46</strong>
-          </div>
-
+          <div class="level-title"><span>Lv.<strong id="current-level">46</strong></span><i id="level-face"></i></div>
           <div class="progress-box">
-            <span id="clear-count">0 / 0</span>
-            <div class="progress-track">
-              <span id="clear-progress"></span>
-            </div>
+            <div><span id="level-badge">CLEAR</span><strong id="clear-count">0 / 0</strong></div>
+            <div class="progress-track"><span id="clear-progress"></span></div>
           </div>
-
-          <button class="sort-button" id="sort-toggle" type="button" aria-pressed="false">
-            <span>Sort</span>
-            <strong id="sort-label">↑</strong>
-          </button>
-
-          <div class="group-list" id="group-list"></div>
-
-          <section class="lamp-chart" aria-label="clear lamp chart">
-            <div class="pie-chart" id="lamp-pie"></div>
+          <section class="lamp-chart" aria-label="点灯分布">
+            <div class="pie-chart" id="lamp-pie"><b id="percent"></b></div>
             <div class="pie-legend" id="pie-legend"></div>
           </section>
+          <div class="group-head">
+            <span>难度分组</span>
+            <button id="group-toggle" aria-expanded="false" aria-controls="group-list" data-icon="layers">全部分组</button>
+            <button class="sort-button" id="sort-toggle" aria-pressed="false">排序 <strong id="sort-label">↑</strong></button>
+          </div>
+          <nav class="group-list" id="group-list" aria-label="按难度筛选"></nav>
         </aside>
-
-        <section class="song-area" aria-label="song records">
+        <section class="song-area" aria-label="歌曲记录">
           <div class="toolbar">
             <div class="toolbar-heading">
-              <p class="eyebrow">pop'n music</p>
               <h1 id="page-title">Lv46 难度表</h1>
+              <p>点曲卡快速点灯，点铅笔编辑成绩</p>
             </div>
-            <div class="toolbar-actions-slot">
-              <div class="toolbar-actions">
-                <button class="batch-toggle" id="batch-toggle" type="button" aria-pressed="false" aria-controls="batch-panel">
-                  <span aria-hidden="true">✓</span>
-                  <strong>批量编辑</strong>
-                </button>
-                <label class="search-box">
-                  <span>Search</span>
-                  <input id="search" type="search" placeholder="Title / genre" />
-                </label>
-              </div>
+            <div class="toolbar-actions">
+              <label class="search-box" data-icon="search">
+                <input id="search" type="search" aria-label="搜索曲名或曲风" placeholder="搜索曲名 / 曲风" />
+              </label>
+              <select id="lamp-filter" aria-label="按点灯状态筛选">
+                <option value="all">全部状态</option>
+                <option value="pending">待通关</option>
+                <option value="blank">未点灯</option>
+                <option value="fail">未通过</option>
+                <option value="passed">已通关</option>
+                <option value="fc">全连</option>
+                <option value="perfect">Perfect</option>
+              </select>
+              <button class="batch-toggle" id="batch-toggle" aria-pressed="false" aria-controls="batch-panel" data-icon="check"><strong>批量编辑</strong></button>
             </div>
-
-            <div id="song-list" class="song-sections"></div>
           </div>
+          <div id="song-list" class="song-sections"></div>
 
           <section class="batch-panel" id="batch-panel" aria-label="批量编辑" hidden>
             <div class="batch-panel-summary">
@@ -180,6 +118,7 @@
         <div class="section-heading">
           <h2></h2>
           <span></span>
+          <b class="section-badge"></b>
         </div>
         <div class="song-list"></div>
       </section>
@@ -190,36 +129,25 @@
         <button class="card-select" type="button" aria-pressed="false" aria-label="选择歌曲">
           <span aria-hidden="true"></span>
         </button>
-        <div class="song-main">
-          <div class="song-content">
-            <div class="song-head">
-              <div>
-                <p class="genre"></p>
-                <h3 class="title"></h3>
-              </div>
+        <button type="button" class="song-main">
+          <span class="song-content">
+            <span class="genre"></span>
+            <strong class="title"></strong>
+            <span class="meta-grid">
+              <span class="difficulty"></span>
+              <span>BPM <b class="bpm"></b></span>
+              <span>NOTES <b class="notes"></b></span>
               <span class="danger-badge" hidden>辛ゲージ</span>
-            </div>
-
-            <dl class="meta-grid">
-              <div>
-                <dt>Notes</dt>
-                <dd class="notes"></dd>
-              </div>
-              <div class="diff-cell">
-                <dt>Diff.</dt>
-                <dd class="difficulty"></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="icon-rail">
-            <span class="unrecorded-badge" hidden>未记录</span>
+            </span>
+          </span>
+          <span class="icon-rail">
+            <span class="unrecorded-badge" aria-label="未点灯">＋</span>
             <img class="medal-preview" alt="" hidden />
-            <img class="score-preview" alt="" hidden />
-          </div>
-        </div>
-
-        <div class="control-grid">
+            <span class="score-line"><img class="score-preview" alt="" hidden /><span class="score-value"></span></span>
+          </span>
+        </button>
+        <button type="button" class="edit-toggle" title="编辑成绩" aria-expanded="false"></button>
+        <div class="control-grid" hidden>
           <label>
             <span>clear</span>
             <select class="clear-select"></select>
@@ -240,6 +168,7 @@
       </article>
     </template>
 
+    <div id="quick-toast" role="status" hidden><span id="quick-text"></span><button id="quick-undo">撤销</button></div>
     <div class="modal-backdrop" id="auth-modal" hidden>
       <section class="modal-panel auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
         <button class="modal-close" type="button" data-modal-close="auth" aria-label="关闭">×</button>
@@ -279,9 +208,13 @@
       </section>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js"></script>
-    <script src="./record-identity.js?v=20260815-1"></script>
-    <script src="./app.js?v=20260819-1"></script>
+    <!-- cloud-client -->
+    <script src="./vendor/supabase-2.120.1.js"></script>
+    <script src="./supabase-config.js?v=20261219-1"></script>
+    <!-- /cloud-client -->
+    <script src="./record-identity.js?v=20261219-1"></script>
+    <script src="./ui.js?v=20261219-1"></script>
+    <script src="./lamps.js?v=20261219-1"></script>
+    <script src="./app.js?v=20261219-1"></script>
   </body>
 </html>

@@ -1,6 +1,5 @@
 "use strict";
 
-const SRAN_CONFIG = window.POPN_SUPABASE || {};
 const { TABLE_IDS, STATUS_LABELS, parseSrandomText, recordStatus, remapRecordTable } =
   window.POPN_SRANDOM_DATA;
 const {
@@ -11,7 +10,7 @@ const {
   sortSummaryRows,
 } = window.POPN_SRANDOM_COMMUNITY_DATA;
 
-let sranSupabase = null;
+let sranApi = null;
 let activeTable = "all";
 let loadToken = 0;
 let authMode = "login";
@@ -48,11 +47,11 @@ const messageCancel = document.querySelector("#message-cancel");
 const NETWORK_RETRY_MESSAGE = "网络加载失败，请检查网络，稍后重试。";
 const REGISTER_NETWORK_RETRY_MESSAGE = "注册网络加载失败，请检查网络，稍后重试。";
 
-function getSupabase() {
-  if (sranSupabase) return sranSupabase;
-  if (!SRAN_CONFIG.url || !SRAN_CONFIG.key || !window.supabase?.createClient) return null;
-  sranSupabase = window.supabase.createClient(SRAN_CONFIG.url, SRAN_CONFIG.key);
-  return sranSupabase;
+function getApi() {
+  if (sranApi) return sranApi;
+  if (!window.POPN_API?.createClient) return null;
+  sranApi = window.POPN_API.createClient();
+  return sranApi;
 }
 
 function closeMessageModal(value = false) {
@@ -104,7 +103,7 @@ function updateProfileName() {
   const signedIn = Boolean(authState.user);
   profileName.textContent = signedIn
     ? authState.profile?.display_name || preferredDisplayName(authState.user)
-    : "guest";
+    : "登录 / 注册";
   document
     .querySelectorAll('[data-auth-action="login"], [data-auth-action="register"]')
     .forEach((button) => button.toggleAttribute("hidden", signedIn));
@@ -144,7 +143,7 @@ function registrationErrorMessage(error) {
 }
 
 async function loadOrCreateProfile(defaultName = "") {
-  const client = getSupabase();
+  const client = getApi();
   if (!client || !authState.user) return null;
   const resolvedName = defaultName || preferredDisplayName(authState.user);
   const { data, error } = await client
@@ -183,7 +182,7 @@ async function syncAuthSession(session) {
 }
 
 async function loginWithEmail() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return showNotice(NETWORK_RETRY_MESSAGE);
   const { error } = await client.auth.signInWithPassword({
     email: authEmail.value.trim(),
@@ -195,7 +194,7 @@ async function loginWithEmail() {
 }
 
 async function registerWithEmail() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return showNotice(REGISTER_NETWORK_RETRY_MESSAGE);
   const email = authEmail.value.trim();
   const displayName = authDisplayName.value.trim();
@@ -231,7 +230,7 @@ async function registerWithEmail() {
 }
 
 async function logoutUser() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return;
   const { error } = await client.auth.signOut();
   if (error) return showNotice(`退出失败：${error.message}`);
@@ -241,16 +240,19 @@ async function logoutUser() {
 }
 
 async function loadProfile() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return updateProfileName();
   const { data } = await client.auth.getSession();
   await syncAuthSession(data.session);
-  client.auth.onAuthStateChange((_event, session) => syncAuthSession(session));
+  // Do not wait on a profile query while the auth client holds its session lock.
+  client.auth.onAuthStateChange((_event, session) => {
+    syncAuthSession(session);
+  });
 }
 
 function requireSignedIn() {
   if (authState.user) return true;
-  showNotice("请先点击右上角 guest 登录或注册账号。");
+  showNotice("请先登录或注册账号。");
   setProfileMenuOpen(true);
   return false;
 }
@@ -274,9 +276,7 @@ function loadLocalRecords(table) {
   if (table !== "5") return current;
 
   const legacy = remapRecordTable(readLocalRecords(storageKey("0")), "0", "5");
-  const migrated = { ...legacy, ...current };
-  if (Object.keys(legacy).length) saveLocalRecords("5", migrated);
-  return migrated;
+  return { ...legacy, ...current };
 }
 
 function saveLocalRecords(table, records) {
@@ -359,6 +359,8 @@ function renderRankRows(rows) {
       <td>${formatDateTime(row.updated_at)}</td>
       <td><button class="detail-button" type="button">查看</button></td>
     `;
+    const headings = rankTableBody.closest("table").querySelectorAll("th");
+    for (let index = 2; index <= 6; index++) element.cells[index].dataset.label = headings[index].textContent;
     element.querySelector("strong").textContent = row.display_name || "player";
     const openDetail = () => {
       rankTableBody.querySelectorAll(".rank-row").forEach((item) => item.classList.remove("selected"));
@@ -544,7 +546,10 @@ function renderPlayerDetail(player) {
 }
 
 async function showPlayerDetail(row) {
-  const client = getSupabase();
+  if (window.matchMedia("(max-width: 1240px)").matches) {
+    requestAnimationFrame(() => playerDetailPanel.scrollIntoView({ block:"start" }));
+  }
+  const client = getApi();
   if (!client || !row?.user_id) return renderPlayerDetailEmpty("暂时读取不到这位玩家的详细数据。");
   selectedDetailTable = activeTable === "all" ? "1" : activeTable;
   renderPlayerDetailEmpty("正在加载玩家的五张 Sran 表……");
@@ -571,7 +576,7 @@ async function loadLoungeData() {
   const currentToken = ++loadToken;
   renderRankMessage("", true);
   renderActivityLoading();
-  const client = getSupabase();
+  const client = getApi();
   if (!client) {
     renderRankMessage("Sran交流室还没有玩家提交数据。");
     renderActivityRows([]);
@@ -630,7 +635,7 @@ function buildActivityMessage(previousSummary, counts, changes, easyClearAdds, c
 }
 
 async function submitAllSrandomRecords() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return showNotice(NETWORK_RETRY_MESSAGE);
   if (!requireSignedIn()) return;
   const confirmed = await showConfirm(
@@ -754,12 +759,12 @@ async function submitAllSrandomRecords() {
     await showNotice("提交失败，请检查网络或数据库迁移状态后重试。");
   } finally {
     communitySubmit.disabled = false;
-    communitySubmit.textContent = "提交全部 Sran 记录";
+    communitySubmit.textContent = "分享全部 Sran 成绩";
   }
 }
 
 async function hideOwnSrandomData() {
-  const client = getSupabase();
+  const client = getApi();
   if (!client) return showNotice(NETWORK_RETRY_MESSAGE);
   if (!requireSignedIn()) return;
   const confirmed = await showConfirm(
@@ -783,7 +788,7 @@ async function hideOwnSrandomData() {
     await showNotice("隐藏失败，请检查网络后稍后重试。");
   } finally {
     communityHide.disabled = false;
-    communityHide.textContent = "隐藏我的 Sran 数据";
+    communityHide.textContent = "隐藏我的数据";
   }
 }
 

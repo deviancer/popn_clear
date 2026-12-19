@@ -47,11 +47,7 @@ function loadRecords(table) {
   if (table !== "5") return current;
 
   const legacy = remapRecordTable(readStoredRecords(storageKey("0")), "0", "5");
-  const migrated = { ...legacy, ...current };
-  if (Object.keys(legacy).length) {
-    localStorage.setItem(storageKey("5"), JSON.stringify(migrated));
-  }
-  return migrated;
+  return { ...legacy, ...current };
 }
 
 function saveRecords() {
@@ -87,6 +83,13 @@ function matchesFilters(song) {
     .includes(query.trim().toLowerCase());
 }
 
+const groupToggle = document.querySelector("#sran-groups-toggle");
+function showGroups(open) {
+  groupToggle.setAttribute("aria-expanded", String(open));
+  groupFilters.classList.toggle("open", open);
+}
+groupToggle.addEventListener("click", () => showGroups(!groupFilters.classList.contains("open")));
+
 function makeFilterButton(label, count, value, kind) {
   const button = document.createElement("button");
   const selected = kind === "status" ? activeStatus === value : activeGroup === value;
@@ -103,9 +106,12 @@ function makeFilterButton(label, count, value, kind) {
   button.addEventListener("click", () => {
     const nextValue = selected && value !== "all" ? "all" : value;
     if (kind === "status") activeStatus = nextValue;
-    else activeGroup = nextValue;
+    else {
+      activeGroup = nextValue;
+      showGroups(false);
+    }
     renderSidebar();
-    renderSongs();
+    showResults();
   });
   return button;
 }
@@ -125,6 +131,8 @@ function renderSidebar() {
     makeFilterButton("FAIL", counts.fail, "fail", "status"),
   );
 
+  groupToggle.textContent = activeGroup === "all" ? "难度分组" : activeGroup;
+  const scroll = groupFilters.scrollTop;
   groupFilters.replaceChildren(
     makeFilterButton("ALL", `${cleared}/${total}`, "all", "group"),
     ...catalog.groups.map((group) => {
@@ -134,6 +142,7 @@ function renderSidebar() {
       return makeFilterButton(group, `${groupCleared}/${songs.length}`, group, "group");
     }),
   );
+  groupFilters.scrollTop = scroll;
 }
 
 function applyCardStatus(card, song) {
@@ -179,7 +188,8 @@ function renderCard(song) {
     else delete records[song.id];
     saveRecords();
     renderSidebar();
-    renderSongs();
+    if (activeStatus === "all") applyCardStatus(card, song);
+    else renderSongs();
   });
   return card;
 }
@@ -199,7 +209,7 @@ function renderSongs() {
     const title = document.createElement("h2");
     title.textContent = group;
     const count = document.createElement("span");
-    count.textContent = `${songs.length} songs`;
+    count.textContent = `${songs.length} 首`;
     heading.append(title, count);
 
     const grid = document.createElement("div");
@@ -227,6 +237,9 @@ function updateNavigation() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  const index = Number(currentTable) - 1;
+  document.body.dataset.key = index + 1;
+  document.querySelector("#sran-face").innerHTML = window.POPN_UI.pop("var(--level)",index);
   tableLabel.textContent = `Sran${currentTable}`;
   pageTitle.textContent = `Sran${currentTable} S-RANDOM表`;
   document.title = `popn_clear - Sran${currentTable}`;
@@ -235,6 +248,8 @@ function updateNavigation() {
 async function loadTable(table) {
   if (!TABLE_IDS.includes(table)) return;
   currentTable = table;
+  catalog = {table, groups:[], songs:[]};
+  showGroups(false);
   activeGroup = "all";
   activeStatus = "all";
   query = "";
@@ -244,7 +259,11 @@ async function loadTable(table) {
 
   const response = await fetch(`./diff/Sran${table}.txt`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Failed to load diff/Sran${table}.txt`);
-  catalog = parseSrandomText(await response.text(), table);
+  const text = await response.text();
+  if (table !== currentTable) return;
+  catalog = parseSrandomText(text, table);
+  try { localStorage.setItem("popn_clear_last", JSON.stringify({ type:"sran", id:table })); }
+  catch (error) { console.warn("无法保存上次浏览的难度", error); }
   records = loadRecords(table);
   renderSidebar();
   renderSongs();
@@ -255,13 +274,19 @@ document.querySelectorAll("[data-sran-table]").forEach((link) => {
     event.preventDefault();
     const table = link.dataset.sranTable;
     window.history.replaceState(null, "", `${window.location.pathname}?table=${table}`);
-    loadTable(table).catch(showLoadError);
+    loadTable(table).catch(error => { if (currentTable === table) showLoadError(error); });
   });
 });
 
+function showResults() {
+  renderSongs();
+  const area = document.querySelector(".sran-content");
+  if (area.getBoundingClientRect().top < 0) area.scrollIntoView({block:"start"});
+}
+
 searchInput.addEventListener("input", () => {
   query = searchInput.value;
-  renderSongs();
+  showResults();
 });
 
 function showLoadError(error) {
@@ -269,4 +294,5 @@ function showLoadError(error) {
   songList.textContent = `无法加载 diff/Sran${currentTable}.txt`;
 }
 
-loadTable(currentTable).catch(showLoadError);
+const firstTable = currentTable;
+loadTable(firstTable).catch(error => { if (currentTable === firstTable) showLoadError(error); });

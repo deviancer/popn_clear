@@ -1,0 +1,156 @@
+.home-shell {padding-top:30px}
+.hero,.level-card,.room {position:relative;isolation:isolate;overflow:hidden;border:2.5px solid var(--ink);box-shadow:0 5px var(--ink);border-radius:24px}
+.hero {background:#31c9e6;display:flex;align-items:center;justify-content:center;min-height:clamp(278px,26vw,322px)}
+.hero-graphics {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+.ornament {overflow:visible}
+.hero-copy {width:max-content;text-align:center;margin:0 auto;padding:12px 0 18px}
+.hero h1 {
+  font:clamp(60px,6.54vw,83px)/1.36 var(--display);letter-spacing:-.043em;
+  color:#ff477e;transform:rotate(-4deg);paint-order:stroke fill;-webkit-text-stroke:8px var(--ink);
+  filter:drop-shadow(0 4px 0 var(--ink)) drop-shadow(-3px 0 white) drop-shadow(3px 0 white) drop-shadow(0 -3px white) drop-shadow(0 3px white);
+}
+.hero h1 b {font-weight:400;color:white;letter-spacing:-.07em}
+.hero h1 span:last-child {color:#ffe04b}
+.hero-copy p {font-size:clamp(1rem,1.52vw,1.25rem);font-weight:1000;margin:11px 0 24px;letter-spacing:.045em}
+.hero-copy p::before,.hero-copy p::after {content:"";display:inline-block;width:4px;height:15px;background:var(--ink);border-radius:4px;transform:rotate(-23deg);margin:0 13px -1px}
+.hero-copy p::after {transform:rotate(23deg)}
+.hero-buttons {display:flex;justify-content:center;gap:16px}
+.hero .action {min-height:48px;font-size:1.05rem;min-width:144px;box-shadow:0 4px var(--ink)}
+.hero .primary {min-width:158px;background:#ed326b}
+.hero .primary svg {width:17px}
+.level-select {margin:36px 0 30px}
+.section-top,.section-top h2,.switch,.switch button,.level-count,.level-count b,.level-bar,.room,.medal-key {display:flex;align-items:center}
+.section-top,.level-count,.level-bar {justify-content:space-between}
+.section-top {margin-bottom:18px}
+.section-top h2 {gap:10px;font-size:1.55rem;letter-spacing:.02em}
+.section-top h2 svg {width:29px;height:29px;fill:#ff749d;stroke:var(--ink)}
+.section-top h2 small {margin-left:2px;letter-spacing:.075em;color:var(--muted);font-size:.82rem}
+.switch {background:#fff;border:2px solid var(--ink);border-radius:99px;padding:3px;gap:3px}
+.switch button {justify-content:center;gap:6px;font-size:.875rem;font-weight:1000;height:33px;padding:0 18px;border-radius:99px;color:#5b5f78}
+.switch svg {width:16px}
+.switch button[aria-pressed=true] {background:var(--ink);color:white}
+.switch button[aria-pressed=false]:hover {background:#f0f2fa}
+.levels,.rooms {display:grid;gap:18px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.level-card,.room {border:2px solid var(--ink);box-shadow:0 4px var(--ink);border-radius:18px;background:white;transition:transform .18s,box-shadow .18s}
+.level-card:hover,.room:hover {transform:translateY(-4px);box-shadow:0 8px var(--ink)}
+.level-card:active,.room:active {transform:translateY(2px);box-shadow:0 2px var(--ink)}
+.level-art {
+  background:radial-gradient(#fff6 1.7px,transparent 2px) 1px 1px/11px 11px,
+    linear-gradient(120deg,#fff2 0 52%,transparent 52% 66%,#fff3 66% 74%,transparent 74%),var(--level);
+  display:flex;position:relative;height:100px;align-items:center;justify-content:space-between;
+  padding:0 6% 0 8%;border-bottom:2px solid var(--ink);overflow:hidden
+}
+.level-art span {font:clamp(40px,4.05vw,56px)/1 var(--display);letter-spacing:-.043em;display:flex;align-items:baseline;transform:rotate(-5deg);color:white;paint-order:stroke fill;-webkit-text-stroke:4.5px var(--ink);filter:drop-shadow(0 3px var(--ink))}
+.level-art small {font-size:.42em;letter-spacing:-.01em;margin-right:3px;-webkit-text-stroke:3.5px var(--ink)}
+.level-art .pop-face {flex:none;width:39%;transform:rotate(13deg);filter:drop-shadow(0 4px #24224142);transition:transform .18s}
+.level-card:hover .pop-face {transform:rotate(-7deg) scale(1.08)}
+.level-art .ui-icon {position:absolute;top:11%;left:52%;color:white;width:16px}
+.level-art .ui-icon:last-child {left:auto;top:auto;bottom:7%;right:6%;width:12px}
+.card-info {padding:15px 17px 14px;min-height:82px;font-weight:900;font-size:.95rem;color:var(--muted)}
+.level-count b {font-size:.8rem;letter-spacing:.06em;gap:4px}
+.level-count img {width:20px}
+.level-count strong,.level-bar b {color:var(--ink)}
+.level-count strong {font-size:1.125rem}
+.level-bar {gap:10px;font-weight:1000;font-size:.84rem;margin-top:6px}
+.level-bar i {display:block;height:9px;border-radius:100px;flex:1;background:#e8ebf5}
+.level-bar i i {background:var(--level-mark,var(--level))}
+.rooms {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.room {background:linear-gradient(115deg,#d4f9f3 55%,transparent),radial-gradient(#fff9 2px,transparent 2.2px) 0 0/12px 12px,#8be8db;min-height:114px;padding:18px 22px;gap:16px}
+.room+.room {background:linear-gradient(115deg,#f0e6ff 55%,transparent),radial-gradient(#fff9 2px,transparent 2.2px) 0 0/12px 12px,#c9a8ff}
+.room-symbol,.visit {display:grid;place-items:center;border-radius:50%;border:var(--frame);flex:none;background:white}
+.room-symbol {height:52px;width:52px;box-shadow:0 3px var(--ink);background:#4fdec5}
+.room+.room .room-symbol {background:#bd91fa}
+.room-symbol svg {width:26px;height:26px}
+.room h2 {font-size:1.3rem}
+.room p {font-size:.875rem;color:#515471;margin-top:4px}
+.visit {width:32px;height:32px;margin-left:auto}
+.medal-key {flex-wrap:wrap;gap:5px}
+.medal-key img {width:30px}
+.medal-key span {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.medal-key {justify-content:space-between}
+@media(max-width:385px){.medal-key img{width:22px}.guide p.medal-key{font-size:.77rem}}
+@media(max-width:1120px) {
+  .levels {gap:12px}
+  .level-art {height:85px}
+  .level-art span {font-size:4.1vw}
+  .card-info {padding:12px;min-height:70px}
+  .room {padding:16px;gap:12px}
+}
+@media(max-width:930px) {
+  .hero {min-height:248px}
+  .hero h1 {font-size:8vw}
+  .ornament use {scale:.78}
+  .bass-note {x:18%}
+  .hero .action {min-width:0;min-height:42px;font-size:.9375rem}
+  .hero-copy p {margin:14px 0 18px}
+  .levels {gap:9px}
+  .level-count b {font-size:.7rem}
+  .level-count {font-size:.8125rem}
+  .level-art {height:78px}
+  .room-symbol {width:42px;height:42px}
+  .rooms {gap:14px}
+  .room {min-height:102px}
+  .room p {font-size:.8125rem}
+}
+@media(max-width:760px) {
+  .home-shell {padding-top:18px}
+  .hero {min-height:225px}
+  .ornament use {scale:.65}
+  .rainbow {transform:translate(58px,-14px)}
+  .hero h1 {font-size:9vw;-webkit-text-stroke:6px var(--ink)}
+  .hero-buttons {gap:10px}
+  .hero .action {font-size:.875rem;min-height:39px;padding:0 12px;gap:6px}
+  .level-select {margin:26px 0}
+  .section-top h2 {font-size:1.25rem;gap:6px}
+  .section-top h2 small {display:none}
+  .switch button {font-size:.8125rem;padding:0 12px}
+  .levels {display:flex;flex-wrap:wrap;gap:16px 12px}
+  .level-card {width:calc((100% - 24px)/3);border-radius:15px}
+  .level-card:nth-child(n+4) {width:calc((100% - 12px)/2)}
+  .level-art {height:82px}
+  .level-art span {font-size:6.3vw}
+  .level-art .pop-face {max-width:66px}
+  .card-info {padding:10px 12px}
+  .rooms {grid-template-columns:1fr;gap:16px}
+}
+@media(max-width:570px) {
+  .hero {min-height:clamp(204px,54vw,238px);border-radius:20px}
+  .ornament use {scale:.54}
+  .ornament.wide {display:none}
+  .left-note {x:5%;y:62%}
+  .right-star {x:93%;y:54%}
+  .rainbow {transform:translate(145px,-34px)}
+  .hero h1 {font-size:12vw;line-height:1.4}
+  .hero-copy p {font-size:.9rem;margin:9px auto 19px}
+  .hero-buttons {gap:12px}
+  .hero .action {min-width:113px;min-height:40px}
+  .section-top {margin-bottom:14px}
+  .section-top h2 {font-size:1.0625rem}
+  .section-top h2 svg {width:23px}
+  .switch {padding:2px}
+  .switch button {padding:0 9px;font-size:.75rem;height:30px}
+  .switch svg {display:none}
+  .levels {gap:14px 10px}
+  .level-card,.level-card:nth-child(n+4) {width:calc((100% - 10px)/2)}
+  .level-card:last-child {width:100%;display:flex}
+  .level-card:last-child .level-art {width:50%;border-bottom:0;border-right:2px solid var(--ink)}
+  .level-card:last-child .card-info {flex:1}
+  .level-art {height:74px}
+  .level-art span {font-size:10.1vw}
+  .level-art .pop-face {max-width:58px}
+  .level-count strong {font-size:1rem}
+  .level-bar {margin-top:4px}
+  .card-info {min-height:64px}
+  .room {min-height:94px;padding:12px 14px}
+  .room h2 {font-size:1.125rem}
+  .room-symbol {width:38px;height:38px}
+  .room-symbol svg {width:21px;height:21px}
+  .visit {width:26px;height:26px}
+}
+@media(max-width:370px) {
+  .hero-copy p::before,.hero-copy p::after {margin-inline:8px}
+  .hero .action {min-width:104px;padding:0 8px}
+  .section-top h2 svg {display:none}
+  .room {gap:8px;padding:10px}
+  .room p {font-size:.75rem}
+}

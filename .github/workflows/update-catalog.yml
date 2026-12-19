@@ -1,0 +1,39 @@
+name: 更新常规曲库
+
+on:
+  schedule:
+    - cron: '10 21 * * 0' # Monday 05:10 in Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: popn-catalog
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check all levels and retained grades
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tests/test_catalog.py
+          python3 -B scripts/update_catalog.py
+          for level in 46 47 48 49 50; do
+            python3 -B tests/catalog-migration-check.py "$level"
+            git show "HEAD:diff/$level.txt" | node tests/record-migration.test.js "$level"
+          done
+          node --test tests/lamps.test.js
+      - name: Publish changed charts only
+        run: |
+          git add -- diff/{46,47,48,49,50}.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '更新 popn.wiki 常规曲库'
+          git push origin HEAD:main

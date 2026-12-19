@@ -1,6 +1,5 @@
 const iconPath = (name) => `./icon/${name}.png`;
 
-const SUPABASE_CONFIG = window.POPN_SUPABASE || {};
 const AVAILABLE_LEVELS = ["46", "47", "48", "49", "50"];
 const MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格", "未定"];
 
@@ -82,13 +81,14 @@ const SCORE_RANKS = [
 
 const CHART_ITEMS = [
   { value: "fail", label: "fail", color: "#5f7f99" },
-  { value: "clear", label: "clear", color: "#bd806b" },
+  { value: "clear", label: "clear", color: "#ee9068" },
   { value: "fc", label: "full combo", color: "#9aa5ad" },
-  { value: "perfect", label: "perfect", color: "#d2b56f" },
-  { value: "blank", label: "未入力", color: "#dfe2ea" },
+  { value: "perfect", label: "perfect", color: "#ffbe26" },
+  { value: "blank", label: "未记录", color: "#e5e9f3" },
 ];
 
 const stateByLevel = {};
+const migratedStates = new WeakSet();
 const songsByLevel = {};
 const initialParams = new URLSearchParams(window.location.search);
 const initialLevel = initialParams.get("level");
@@ -108,6 +108,7 @@ const sectionTemplate = document.querySelector("#song-section-template");
 const cardTemplate = document.querySelector("#song-card-template");
 const songList = document.querySelector("#song-list");
 const groupList = document.querySelector("#group-list");
+const lampFilter = document.querySelector("#lamp-filter");
 const searchInput = document.querySelector("#search");
 const clearCount = document.querySelector("#clear-count");
 const clearProgress = document.querySelector("#clear-progress");
@@ -117,9 +118,6 @@ const lampPie = document.querySelector("#lamp-pie");
 const pieLegend = document.querySelector("#pie-legend");
 const currentLevelLabel = document.querySelector("#current-level");
 const pageTitle = document.querySelector("#page-title");
-const toolbar = document.querySelector(".toolbar");
-const toolbarActionsSlot = document.querySelector(".toolbar-actions-slot");
-const toolbarActions = document.querySelector(".toolbar-actions");
 const batchToggle = document.querySelector("#batch-toggle");
 const batchPanel = document.querySelector("#batch-panel");
 const batchSelectionCount = document.querySelector("#batch-selection-count");
@@ -151,7 +149,7 @@ const messageModalTitle = document.querySelector("#message-modal-title");
 const messageModalCopy = document.querySelector("#message-modal-copy");
 const messageOk = document.querySelector("#message-ok");
 const messageCancel = document.querySelector("#message-cancel");
-let supabaseClient = null;
+let apiClient = null;
 let authMode = "login";
 let messageResolver = null;
 const authState = {
@@ -161,63 +159,16 @@ const authState = {
 const NETWORK_RETRY_MESSAGE = "网络加载失败，请检查网络，稍后重试。";
 const REGISTER_NETWORK_RETRY_MESSAGE = "注册网络加载失败，请检查网络，稍后重试。";
 
-function initializeMobileToolbar() {
-  if (!toolbar || !toolbarActionsSlot || !toolbarActions) return;
+function getApiClient({ notify = false } = {}) {
+  if (apiClient) return apiClient;
 
-  const mobileQuery = window.matchMedia("(max-width: 720px)");
-  let frameId = 0;
-
-  const update = () => {
-    frameId = 0;
-
-    if (!mobileQuery.matches) {
-      toolbarActions.classList.remove("is-fixed");
-      toolbarActionsSlot.classList.remove("is-fixed");
-      toolbarActionsSlot.style.removeProperty("--mobile-toolbar-height");
-      return;
-    }
-
-    const toolbarHeight = toolbarActions.offsetHeight;
-    const slotTop = toolbarActionsSlot.getBoundingClientRect().top;
-    const toolbarBottom = toolbar.getBoundingClientRect().bottom;
-    const shouldFix = slotTop <= 0 && toolbarBottom > toolbarHeight;
-
-    toolbarActionsSlot.style.setProperty("--mobile-toolbar-height", `${toolbarHeight}px`);
-    toolbarActions.classList.toggle("is-fixed", shouldFix);
-    toolbarActionsSlot.classList.toggle("is-fixed", shouldFix);
-  };
-
-  const scheduleUpdate = () => {
-    if (frameId) return;
-    frameId = window.requestAnimationFrame(update);
-  };
-
-  window.addEventListener("scroll", scheduleUpdate, { passive: true });
-  window.addEventListener("resize", scheduleUpdate, { passive: true });
-  window.visualViewport?.addEventListener("resize", scheduleUpdate, { passive: true });
-  window.visualViewport?.addEventListener("scroll", scheduleUpdate, { passive: true });
-  mobileQuery.addEventListener?.("change", scheduleUpdate);
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(scheduleUpdate).observe(toolbarActions);
-  }
-  scheduleUpdate();
-}
-
-function getSupabaseClient({ notify = false } = {}) {
-  if (supabaseClient) return supabaseClient;
-
-  if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.key) {
+  if (!window.POPN_API?.createClient) {
     if (notify) showNotice(NETWORK_RETRY_MESSAGE);
     return null;
   }
 
-  if (!window.supabase?.createClient) {
-    if (notify) showNotice(NETWORK_RETRY_MESSAGE);
-    return null;
-  }
-
-  supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.key);
-  return supabaseClient;
+  apiClient = window.POPN_API.createClient();
+  return apiClient;
 }
 
 function closeMessageModal(value = false) {
@@ -297,12 +248,11 @@ function loadState(level) {
   }
 
   const levelSongs = songsByLevel[level];
-  if (levelSongs) {
+  if (levelSongs && !migratedStates.has(stateByLevel[level])) {
     const migration = window.POPN_RECORDS.migrateRecords(stateByLevel[level], levelSongs);
     stateByLevel[level] = migration.records;
-    if (migration.migratedSongs > 0) {
-      localStorage.setItem(`popn_clear_lv${level}`, JSON.stringify(migration.records));
-    }
+    migratedStates.add(migration.records);
+    // Keep the original browser data intact until the player explicitly saves an edit.
   }
   return stateByLevel[level];
 }
@@ -386,7 +336,7 @@ function currentDisplayName() {
 
 function updateProfileName() {
   const signedIn = Boolean(authState.user);
-  if (profileName) profileName.textContent = signedIn ? currentDisplayName() : "guest";
+  if (profileName) profileName.textContent = signedIn ? currentDisplayName() : "登录 / 注册";
   document
     .querySelectorAll('[data-auth-action="login"], [data-auth-action="register"]')
     .forEach((button) => button.toggleAttribute("hidden", signedIn));
@@ -394,7 +344,7 @@ function updateProfileName() {
 }
 
 async function loadOrCreateProfile(defaultName = "") {
-  const client = getSupabaseClient();
+  const client = getApiClient();
   if (!client || !authState.user) return null;
   const resolvedName = defaultName || preferredDisplayName(authState.user);
 
@@ -461,7 +411,7 @@ async function syncAuthSession(session) {
 }
 
 async function initializeAuth() {
-  const client = getSupabaseClient();
+  const client = getApiClient();
   if (!client) {
     updateProfileName();
     return;
@@ -481,7 +431,7 @@ async function initializeAuth() {
 }
 
 async function loginWithEmail() {
-  const client = getSupabaseClient({ notify: true });
+  const client = getApiClient({ notify: true });
   if (!client) return;
 
   const email = authEmail.value.trim();
@@ -498,7 +448,7 @@ async function loginWithEmail() {
 }
 
 async function registerWithEmail() {
-  const client = getSupabaseClient();
+  const client = getApiClient();
   if (!client) {
     await showNotice(REGISTER_NETWORK_RETRY_MESSAGE);
     return;
@@ -554,7 +504,7 @@ async function registerWithEmail() {
 }
 
 async function logoutUser() {
-  const client = getSupabaseClient({ notify: true });
+  const client = getApiClient({ notify: true });
   if (!client) return;
 
   const { error } = await client.auth.signOut();
@@ -608,8 +558,7 @@ async function loadCurrentLevelFromLocalBackup() {
 
 function requireSignedIn() {
   if (authState.user) return true;
-  showNotice("请先点击 guest 登录或注册账号。");
-  setProfileMenuOpen(true);
+  openAuthModal("login");
   return false;
 }
 
@@ -636,7 +585,7 @@ function buildActivityMessage(previousSummary, nextPayload, displayName, changed
 }
 
 async function saveCurrentLevelToAccount() {
-  const client = getSupabaseClient({ notify: true });
+  const client = getApiClient({ notify: true });
   if (!client || !requireSignedIn()) return;
 
   const userId = currentUserId();
@@ -669,6 +618,8 @@ async function saveCurrentLevelToAccount() {
       songs,
     );
     saveStateForLevel(currentLevel);
+    renderGroups();
+    renderSongs();
     const payload = buildAccountSyncPayload();
     const previousSummary = summaryResult.data;
     const previousRecordRow = recordResult.data;
@@ -741,7 +692,7 @@ async function saveCurrentLevelToAccount() {
 }
 
 async function loadCurrentLevelFromAccount() {
-  const client = getSupabaseClient({ notify: true });
+  const client = getApiClient({ notify: true });
   if (!client || !requireSignedIn()) return;
 
   try {
@@ -899,11 +850,6 @@ function medalOptions(clearValue) {
 
 function defaultMedalForClear(clearValue) {
   return DEFAULT_MEDAL_BY_CLEAR[clearValue] || "";
-}
-
-function medalAllowedForClear(medalValue, clearValue) {
-  if (!medalValue) return false;
-  return (MEDALS_BY_CLEAR[clearValue] || []).includes(medalValue);
 }
 
 function medalRank(medalValue) {
@@ -1081,6 +1027,7 @@ function undoBatchRecords() {
 }
 
 function setBatchMode(enabled) {
+  dismissQuick();
   batchMode = enabled;
   document.body.classList.toggle("batch-mode", enabled);
   batchPanel.hidden = !enabled;
@@ -1136,27 +1083,13 @@ function songsForFilter(filter) {
   return songs.filter((song) => song.major === filter.major && song.minor === filter.minor);
 }
 
-function aggregateLamp(songGroup) {
-  if (!songGroup.length) return "";
-
-  const state = loadState(currentLevel);
-  const rank = { fail: 1, clear: 2, fc: 3, perfect: 4 };
-  let lowest = Number.POSITIVE_INFINITY;
-
-  for (const song of songGroup) {
-    const record = recordForSong(state, song);
-    normalizeRecord(record);
-    const kind = recordKind(record);
-    if (kind === "blank") return "";
-    lowest = Math.min(lowest, rank[kind]);
-  }
-
-  return Object.entries(rank).find(([, value]) => value === lowest)?.[0] || "";
+function groupSummary(group) {
+  const records = loadState(currentLevel);
+  return window.POPN_LAMPS.summarize(group, song => recordForSong(records, song));
 }
 
-function lampClassForFilter(filter) {
-  const lamp = aggregateLamp(songsForFilter(filter));
-  return lamp ? `lamp-${lamp}` : "";
+function badgeMarkup(badge) {
+  return badge ? '<img alt="" src="' + iconPath(badge[1]) + '">' + badge[0] : "";
 }
 
 function updateProgress() {
@@ -1173,7 +1106,13 @@ function updateProgress() {
   const cleared = counts.clear + counts.fc + counts.perfect;
   clearCount.textContent = `${cleared} / ${total}`;
   clearProgress.style.width = `${total ? (cleared / total) * 100 : 0}%`;
+  document.querySelector("#percent").textContent = (total ? Math.floor(cleared * 100 / total) : 0) + "%";
+  document.querySelector("#level-badge").innerHTML = badgeMarkup(groupSummary(songs).badge) || "CLEAR";
   updatePie(counts, total);
+  for (const badge of songList.querySelectorAll(".section-badge")) {
+    const summary = groupSummary(songsForFilter(badge.filterGroup));
+    badge.innerHTML = badgeMarkup(summary.badge);
+  }
 }
 
 function updatePie(counts, total) {
@@ -1194,26 +1133,6 @@ function updatePie(counts, total) {
   );
 }
 
-function countForFilter(filter) {
-  if (filter.type === "all") return songs.length;
-  if (filter.type === "major") return songs.filter((song) => song.major === filter.major).length;
-  return songs.filter((song) => song.major === filter.major && song.minor === filter.minor).length;
-}
-
-function clearCountForFilter(filter) {
-  const state = loadState(currentLevel);
-  return songsForFilter(filter).filter((song) => {
-    const record = recordForSong(state, song);
-    normalizeRecord(record);
-    const kind = recordKind(record);
-    return kind === "clear" || kind === "fc" || kind === "perfect";
-  }).length;
-}
-
-function countLabelForFilter(filter) {
-  return `${clearCountForFilter(filter)}/${countForFilter(filter)}`;
-}
-
 function filterKey(filter) {
   if (filter.type === "all") return "all";
   if (filter.type === "major") return `major:${filter.major}`;
@@ -1224,15 +1143,26 @@ function isActive(filter) {
   return filterKey(activeFilter) === filterKey(filter);
 }
 
-function makeGroupButton(filter, label, count, className = "") {
+const groupToggle = document.querySelector("#group-toggle");
+function showGroups(open) {
+  groupList.classList.toggle("open", open);
+  groupToggle.setAttribute("aria-expanded", String(open));
+}
+groupToggle.addEventListener("click", () => showGroups(!groupList.classList.contains("open")));
+
+function makeGroupButton(filter, label, className = "") {
+  const { lamp, cleared, total, badge } = groupSummary(songsForFilter(filter));
   const button = document.createElement("button");
-  button.className = `group-button ${className} ${lampClassForFilter(filter)}${isActive(filter) ? " active" : ""}`;
+  button.className = "group-button " + className + (lamp ? " lamp-" + lamp : "");
+  button.setAttribute("aria-pressed", String(isActive(filter)));
   button.type = "button";
-  button.innerHTML = `<strong>${label}</strong><span>${count}</span>`;
+  button.innerHTML = '<strong></strong><b>' + badgeMarkup(badge) + '</b><span>' + cleared + '/' + total + '</span>';
+  button.firstElementChild.textContent = label;
   button.addEventListener("click", () => {
     activeFilter = isActive(filter) && filter.type !== "all" ? { type: "all" } : filter;
     renderGroups();
-    renderSongs();
+    showGroups(false);
+    showResults();
   });
   return button;
 }
@@ -1242,7 +1172,7 @@ function makeMajorGroupRow(major) {
   const row = document.createElement("div");
   const collapsed = collapsedLeftMajors.has(leftMajorKey(major));
   row.className = "group-row";
-  row.append(makeGroupButton(filter, major, countLabelForFilter(filter), "major"));
+  row.append(makeGroupButton(filter, major, "major"));
   row.append(makeCollapseButton(collapsed, () => {
     toggleSet(collapsedLeftMajors, leftMajorKey(major));
     renderGroups();
@@ -1281,7 +1211,7 @@ function rightSectionKey(type, major, minor = "") {
 
 function renderGroups() {
   const allFilter = { type: "all" };
-  const nodes = [makeGroupButton(allFilter, "ALL", countLabelForFilter(allFilter))];
+  const nodes = [makeGroupButton(allFilter, "全部")];
 
   orderedMajors().forEach((major) => {
     nodes.push(makeMajorGroupRow(major));
@@ -1292,7 +1222,6 @@ function renderGroups() {
           makeGroupButton(
             filter,
             minor === "未定" ? "未定" : minor.replace(major, ""),
-            countLabelForFilter(filter),
             "minor",
           ),
         );
@@ -1300,7 +1229,10 @@ function renderGroups() {
     }
   });
 
+  const scroll = groupList.scrollTop;
   groupList.replaceChildren(...nodes);
+  groupList.scrollTop = scroll;
+  groupToggle.lastChild.textContent = activeFilter.minor || activeFilter.major || "全部分组";
 }
 
 function songMatches(song) {
@@ -1309,100 +1241,117 @@ function songMatches(song) {
     (activeFilter.type === "major" && song.major === activeFilter.major) ||
     (activeFilter.type === "sub" && song.major === activeFilter.major && song.minor === activeFilter.minor);
   const text = `${song.genre} ${song.title} ${song.difficulty}`.toLowerCase();
-  return filterOk && text.includes(query.trim().toLowerCase());
+  if (!filterOk || !text.includes(query.trim().toLowerCase())) return false;
+  const mode = lampFilter.value;
+  if (mode === "all") return true;
+  const record = recordForSong(loadState(currentLevel), song);
+  normalizeRecord(record);
+  const kind = recordKind(record);
+  const passed = kind !== "blank" && kind !== "fail";
+  if (mode === "pending") return !passed;
+  if (mode === "passed") return passed;
+  return mode === kind;
 }
 
+const quickToast = document.querySelector("#quick-toast");
+let quickUndo, quickTimer;
+function dismissQuick() {
+  quickToast.hidden = true;
+  clearTimeout(quickTimer);
+  quickUndo = null;
+}
+document.querySelector("#quick-undo").addEventListener("click", () => {
+  if (!quickUndo) return;
+  const { song, previous } = quickUndo;
+  const records = loadState(currentLevel);
+  if (previous) window.POPN_RECORDS.writeSongRecord(records, song, previous);
+  else for (const id of [song.id, ...song.legacyIds]) delete records[id];
+  saveState();
+  dismissQuick();
+  renderGroups();
+  renderSongs();
+});
+
 function renderCard(song) {
-  const state = loadState(currentLevel);
-  const record = recordForSong(state, song);
-  normalizeRecord(record);
   const node = cardTemplate.content.firstElementChild.cloneNode(true);
-  const cardSelect = node.querySelector(".card-select");
-  const clearSelect = node.querySelector(".clear-select");
-  const medalSelect = node.querySelector(".medal-select");
-  const scoreInput = node.querySelector(".score-input");
-  const scoreRankSelect = node.querySelector(".score-rank-select");
-  const medalPreview = node.querySelector(".medal-preview");
-  const scorePreview = node.querySelector(".score-preview");
-
+  const find = selector => node.querySelector(selector);
+  const main = find(".song-main");
+  const edit = find(".edit-toggle");
+  const controls = find(".control-grid");
+  const clear = find(".clear-select");
+  const medal = find(".medal-select");
+  const score = find(".score-input");
+  const rank = find(".score-rank-select");
   node.dataset.songId = songId(song);
-  node.classList.toggle("is-selectable", batchMode);
-  node.querySelector(".genre").textContent = song.genre;
-  node.querySelector(".title").textContent = song.title;
-  node.querySelector(".notes").textContent = song.notes || "-";
-  node.querySelector(".difficulty").textContent = song.difficulty;
-  node.querySelector(".danger-badge").hidden = Number(song.notes) < 1537;
+  find(".genre").textContent = song.genre;
+  find(".title").textContent = song.title;
+  find(".notes").textContent = song.notes || "–";
+  find(".bpm").textContent = song.bpm || "–";
+  find(".difficulty").textContent = song.difficulty;
+  find(".danger-badge").hidden = Number(song.notes) < 1537;
+  edit.innerHTML = window.POPN_UI.icon("edit");
+  edit.setAttribute("aria-label", "编辑成绩 " + song.title);
+  fillOptions(clear, CLEAR_OPTIONS);
+  fillOptions(rank, SCORE_RANKS);
 
-  fillOptions(clearSelect, CLEAR_OPTIONS);
-  fillOptions(medalSelect, medalOptions(record.clear));
-  fillOptions(scoreRankSelect, SCORE_RANKS);
-
-  clearSelect.value = record.clear || "";
-  medalSelect.value = record.medal || "";
-  scoreInput.value = record.score || "";
-  scoreRankSelect.value = record.scoreRank || "";
-
-  [clearSelect, medalSelect, scoreInput, scoreRankSelect].forEach((control) => {
-    control.disabled = batchMode;
-  });
-
-  applyCardStatus(node, record);
-  updateIcon(medalPreview, medalSelect.value);
-  updateIcon(scorePreview, scoreRankSelect.value);
-
-  cardSelect.addEventListener("click", (event) => {
-    event.stopPropagation();
-    toggleSongSelection(song);
-  });
-
-  node.addEventListener("click", (event) => {
-    if (!batchMode || event.target.closest("button, input, select, a")) return;
-    toggleSongSelection(song);
-  });
-
-  clearSelect.addEventListener("change", () => {
-    const nextMedals = medalOptions(clearSelect.value);
-    fillOptions(medalSelect, nextMedals);
-    medalSelect.value = medalAllowedForClear(medalSelect.value, clearSelect.value)
-      ? medalSelect.value
-      : defaultMedalForClear(clearSelect.value);
-
-    const nextRecord = updateSongRecord(state, song, {
-      clear: clearSelect.value,
-      medal: medalSelect.value,
-    });
-    applyCardStatus(node, nextRecord);
-    updateIcon(medalPreview, medalSelect.value);
+  function refresh(record) {
+    normalizeRecord(record);
+    clear.value = record.clear || "";
+    fillOptions(medal, medalOptions(record.clear));
+    medal.value = record.medal || "";
+    score.value = record.score ?? "";
+    rank.value = record.scoreRank || "";
+    applyCardStatus(node, record);
+    updateIcon(find(".medal-preview"), medal.value || defaultMedalForClear(clear.value));
+    updateIcon(find(".score-preview"), rank.value);
+    find(".score-value").textContent = score.value;
+    main.setAttribute("aria-label", song.title + " " + (MEDAL_LABELS[medal.value] || clear.value || "未点灯") +
+      (batchMode ? "，切换选择" : "，快速点灯"));
+  }
+  function commit(patch) {
+    dismissQuick();
+    const next = updateSongRecord(loadState(currentLevel), song, patch);
     saveState();
-    updateProgress();
-    renderGroups();
+    if ("clear" in patch) {
+      renderGroups();
+      // Let the player finish entering a score even if the new lamp no longer matches.
+      if (songMatches(song) || !controls.hidden) {
+        refresh(next);
+        updateProgress();
+      } else {
+        renderSongs();
+      }
+    }
+  }
+  refresh(recordForSong(loadState(currentLevel), song));
+  find(".card-select").addEventListener("click", () => toggleSongSelection(song));
+  main.addEventListener("click", () => {
+    if (batchMode) return toggleSongSelection(song);
+    const previous = window.POPN_RECORDS.resolveSongRecord(loadState(currentLevel), song);
+    const patch = window.POPN_LAMPS.next(previous);
+    if (previous?.medal === patch.medal && previous.clear === patch.clear) return;
+    commit(patch);
+    quickUndo = { song, previous };
+    document.querySelector("#quick-text").textContent = MEDAL_LABELS[patch.medal] + "  ·  " + song.title;
+    quickToast.hidden = false;
+    quickTimer = setTimeout(dismissQuick, 6500);
   });
-
-  medalSelect.addEventListener("change", () => {
-    const nextRecord = updateSongRecord(state, song, {
-      clear: clearSelect.value,
-      medal: medalSelect.value,
-    });
-    applyCardStatus(node, nextRecord);
-    updateIcon(medalPreview, medalSelect.value);
-    saveState();
-    updateProgress();
-    renderGroups();
+  edit.addEventListener("click", () => {
+    controls.hidden = !controls.hidden;
+    edit.setAttribute("aria-expanded", String(!controls.hidden));
+    if (controls.hidden && !songMatches(song)) renderSongs();
   });
-
-  scoreInput.addEventListener("input", () => {
-    const value = scoreInput.value ? Math.min(100000, Math.max(0, Number(scoreInput.value))) : "";
-    if (value !== "") scoreInput.value = value;
-    updateSongRecord(state, song, { score: scoreInput.value });
-    saveState();
+  clear.addEventListener("change", () => commit({clear: clear.value, medal: defaultMedalForClear(clear.value)}));
+  medal.addEventListener("change", () => commit({clear: clear.value, medal: medal.value}));
+  score.addEventListener("input", () => {
+    if (score.value) score.value = Math.trunc(Math.min(100000, Math.max(0, Number(score.value))));
+    commit({score: score.value});
+    find(".score-value").textContent = score.value;
   });
-
-  scoreRankSelect.addEventListener("change", () => {
-    updateSongRecord(state, song, { scoreRank: scoreRankSelect.value });
-    updateIcon(scorePreview, scoreRankSelect.value);
-    saveState();
+  rank.addEventListener("change", () => {
+    commit({scoreRank: rank.value});
+    updateIcon(find(".score-preview"), rank.value);
   });
-
   return node;
 }
 
@@ -1410,8 +1359,12 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
   const section = sectionTemplate.content.firstElementChild.cloneNode(true);
   section.classList.add(headingClass);
   section.querySelector("h2").textContent = title;
-  section.querySelector(".section-heading span").textContent = `${count} songs`;
+  section.querySelector(".section-heading span").textContent = `${count} 首`;
   const heading = section.querySelector(".section-heading");
+  const first = selectableSongs[0];
+  heading.querySelector(".section-badge").filterGroup = headingClass === "major-section"
+    ? { type: "major", major: first.major }
+    : { type: "sub", major: first.major, minor: first.minor };
   if (batchMode && selectableSongs.length) {
     heading.append(makeBatchSectionSelect(selectableSongs));
   }
@@ -1427,7 +1380,8 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
 }
 
 function visibleSongsForMinor(major, minor) {
-  return songs.filter((song) => song.major === major && song.minor === minor && songMatches(song));
+  const group = songs.filter((song) => song.major === major && song.minor === minor && songMatches(song));
+  return sortAscending ? group : group.reverse();
 }
 
 function renderSongs() {
@@ -1468,6 +1422,7 @@ function renderSongs() {
     });
   });
 
+  if (!fragment.childElementCount) fragment.append("没有匹配的乐曲，试试其他分组或关键词。");
   songList.replaceChildren(fragment);
   updateProgress();
   if (batchMode) syncBatchSelectionUi();
@@ -1479,6 +1434,9 @@ function updateLevelNav() {
     button.classList.toggle("active", isActiveLevel);
     button.classList.toggle("muted", !isActiveLevel);
   });
+  const index = AVAILABLE_LEVELS.indexOf(currentLevel);
+  document.body.dataset.key = index + 1;
+  document.querySelector("#level-face").innerHTML = window.POPN_UI.pop("var(--level)", index);
   currentLevelLabel.textContent = currentLevel;
   pageTitle.textContent = `Lv${currentLevel} 难度表`;
   document.title = `popn_clear - Lv${currentLevel} 难度表`;
@@ -1486,21 +1444,34 @@ function updateLevelNav() {
 
 async function loadLevel(level) {
   if (!AVAILABLE_LEVELS.includes(level)) return;
+  dismissQuick();
   currentLevel = level;
+  songs = [];
+  groupList.replaceChildren();
+  songList.textContent = "正在读取曲目…";
+  showGroups(false);
   selectedSongIds.clear();
   batchUndo = null;
   setBatchFeedback();
   activeFilter = { type: "all" };
   query = "";
   searchInput.value = "";
+  lampFilter.value = "all";
   updateLevelNav();
 
-  if (!songsByLevel[level]) {
-    const response = await fetch(`./diff/${level}.txt`, { cache: "no-store" });
-    const text = await response.text();
-    songsByLevel[level] = parseDiffText(text, level);
+  try {
+    if (!songsByLevel[level]) {
+      const response = await fetch("./diff/" + level + ".txt", { cache: "no-store" });
+      if (!response.ok) throw Error(response.statusText);
+      songsByLevel[level] = parseDiffText(await response.text(), level);
+    }
+  } catch (error) {
+    if (level === currentLevel) songList.textContent = "曲目加载失败，请点击等级重试。";
+    return;
   }
-
+  if (level !== currentLevel) return;
+  try { localStorage.setItem("popn_clear_last", JSON.stringify({ type:"normal", id:level })); }
+  catch (error) { console.warn("无法保存上次浏览的难度", error); }
   songs = songsByLevel[level];
   loadState(level);
   renderGroups();
@@ -1538,9 +1509,16 @@ batchClearSelection?.addEventListener("click", () => {
 batchApply?.addEventListener("click", applyBatchRecords);
 batchUndoButton?.addEventListener("click", undoBatchRecords);
 
+function showResults() {
+  renderSongs();
+  const area = document.querySelector(".song-area");
+  if (area.getBoundingClientRect().top < 0) area.scrollIntoView({block:"start"});
+}
+
+lampFilter.addEventListener("change", showResults);
 searchInput.addEventListener("input", () => {
   query = searchInput.value;
-  renderSongs();
+  showResults();
 });
 
 sortToggle.addEventListener("click", () => {
@@ -1548,7 +1526,7 @@ sortToggle.addEventListener("click", () => {
   sortLabel.textContent = sortAscending ? "↑" : "↓";
   sortToggle.setAttribute("aria-pressed", String(!sortAscending));
   renderGroups();
-  renderSongs();
+  showResults();
 });
 
 function setProfileMenuOpen(open) {
@@ -1564,22 +1542,21 @@ profileMenuToggle?.addEventListener("click", (event) => {
 
 document.querySelector(".sync-actions")?.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
-  if (!button) return;
-
-  if (button.dataset.action === "save-local") {
-    saveCurrentLevelToLocalBackup();
-  }
-
-  if (button.dataset.action === "save-account") {
-    await saveCurrentLevelToAccount();
-  }
-
-  if (button.dataset.action === "load-local") {
-    await loadCurrentLevelFromLocalBackup();
-  }
-
-  if (button.dataset.action === "load-account") {
-    await loadCurrentLevelFromAccount();
+  if (!button || !songs.length) return;
+  dismissQuick();
+  if (batchMode) setBatchMode(false);
+  const shell = document.querySelector(".app-shell");
+  const header = document.querySelector(".site-head");
+  shell.inert = header.inert = true;
+  try {
+    await ({
+      "save-local": saveCurrentLevelToLocalBackup,
+      "load-local": loadCurrentLevelFromLocalBackup,
+      "save-account": saveCurrentLevelToAccount,
+      "load-account": loadCurrentLevelFromAccount,
+    })[button.dataset.action]();
+  } finally {
+    shell.inert = header.inert = false;
   }
 });
 
@@ -1651,8 +1628,6 @@ document.querySelectorAll(".level-pill[data-level]").forEach((button) => {
   });
 });
 
-initializeMobileToolbar();
-
 loadLevel(currentLevel).catch((error) => {
   songList.textContent = `Failed to load diff/${currentLevel}.txt`;
   console.error(error);
@@ -1661,7 +1636,7 @@ loadLevel(currentLevel).catch((error) => {
 updateProfileName();
 initializeAuth();
 if (new URLSearchParams(window.location.search).get("auth") === "confirmed") {
-  showNotice("邮箱确认完成，可以登录并提交数据了。", "注册完成");
+  showNotice("现在可以使用邮箱和密码登录，无需确认邮箱。", "注册完成");
   const cleanUrl = new URL(window.location.href);
   cleanUrl.searchParams.delete("auth");
   window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}`);

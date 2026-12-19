@@ -1,5 +1,4 @@
 const LOUNGE_LEVELS = ["46", "47", "48", "49", "50"];
-const LOUNGE_CONFIG = window.POPN_SUPABASE || {};
 const LOUNGE_MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格", "未定"];
 const DETAIL_KIND_ORDER = {
   perfect: 0,
@@ -17,7 +16,7 @@ const DETAIL_KIND_LABELS = {
   blank: "未记录",
 };
 
-let loungeSupabase = null;
+let loungeApi = null;
 let activeLoungeLevel = "46";
 const songCatalogByLevel = {};
 
@@ -64,11 +63,11 @@ const loungeAuthState = {
 const NETWORK_RETRY_MESSAGE = "网络加载失败，请检查网络，稍后重试。";
 const REGISTER_NETWORK_RETRY_MESSAGE = "注册网络加载失败，请检查网络，稍后重试。";
 
-function getLoungeSupabase() {
-  if (loungeSupabase) return loungeSupabase;
-  if (!LOUNGE_CONFIG.url || !LOUNGE_CONFIG.key || !window.supabase?.createClient) return null;
-  loungeSupabase = window.supabase.createClient(LOUNGE_CONFIG.url, LOUNGE_CONFIG.key);
-  return loungeSupabase;
+function getLoungeApi() {
+  if (loungeApi) return loungeApi;
+  if (!window.POPN_API?.createClient) return null;
+  loungeApi = window.POPN_API.createClient();
+  return loungeApi;
 }
 
 function closeMessageModal(value = false) {
@@ -134,7 +133,7 @@ function updateLoungeProfileName() {
   const signedIn = Boolean(loungeAuthState.user);
   loungeProfileName.textContent = signedIn
     ? loungeAuthState.profile?.display_name || preferredDisplayName(loungeAuthState.user)
-    : "guest";
+    : "登录 / 注册";
   document
     .querySelectorAll('[data-auth-action="login"], [data-auth-action="register"]')
     .forEach((button) => button.toggleAttribute("hidden", signedIn));
@@ -167,7 +166,7 @@ function closeAuthModal() {
 }
 
 async function loadOrCreateProfile(defaultName = "") {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client || !loungeAuthState.user) return null;
   const resolvedName = defaultName || preferredDisplayName(loungeAuthState.user);
 
@@ -233,7 +232,7 @@ async function syncAuthSession(session) {
 }
 
 async function loginWithEmail() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     await showNotice(NETWORK_RETRY_MESSAGE);
     return;
@@ -254,7 +253,7 @@ async function loginWithEmail() {
 }
 
 async function registerWithEmail() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     await showNotice(REGISTER_NETWORK_RETRY_MESSAGE);
     return;
@@ -309,7 +308,7 @@ async function registerWithEmail() {
 }
 
 async function logoutUser() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) return;
 
   const { error } = await client.auth.signOut();
@@ -498,13 +497,13 @@ function buildActivityMessageV2(previousSummary, payload, displayName, clearSong
 
 function requireSignedIn() {
   if (loungeAuthState.user) return true;
-  showNotice("请先点击右上角 guest 登录或注册账号。");
+  showNotice("请先登录或注册账号。");
   setProfileMenuOpen(true);
   return false;
 }
 
 async function submitAllLocalRecords() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     await showNotice(NETWORK_RETRY_MESSAGE);
     return;
@@ -637,12 +636,12 @@ async function submitAllLocalRecords() {
     await showNotice("提交失败，请检查网络后稍后重试。");
   } finally {
     communitySubmit.disabled = false;
-    communitySubmit.textContent = "提交当前数据";
+    communitySubmit.textContent = "分享全部等级成绩";
   }
 }
 
 async function hideOwnCommunityData() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     await showNotice(NETWORK_RETRY_MESSAGE);
     return;
@@ -767,7 +766,7 @@ async function loadGuestbookMessages({ force = false } = {}) {
     return;
   }
 
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     guestbookRows = [];
     guestbookLoaded = true;
@@ -804,7 +803,7 @@ async function loadGuestbookMessages({ force = false } = {}) {
 
 async function submitGuestbookMessage(event) {
   event.preventDefault();
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     await showNotice(NETWORK_RETRY_MESSAGE);
     return;
@@ -848,7 +847,7 @@ async function submitGuestbookMessage(event) {
 }
 
 async function deleteGuestbookMessage(messageId) {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client || !loungeAuthState.user) return;
   const confirmed = await showConfirm("确定删除这条留言吗？");
   if (!confirmed) return;
@@ -1017,7 +1016,10 @@ function renderPlayerDetail(row, records, songCatalog) {
 }
 
 async function showPlayerDetail(row) {
-  const client = getLoungeSupabase();
+  if (window.matchMedia("(max-width: 1240px)").matches) {
+    requestAnimationFrame(() => playerDetailPanel.scrollIntoView({ block:"start" }));
+  }
+  const client = getLoungeApi();
   if (!client || !row?.user_id) {
     renderPlayerDetailEmpty("暂时读取不到这位玩家的详细数据。");
     return;
@@ -1092,6 +1094,8 @@ function renderRankRows(rows) {
       <td>${formatDateTime(row.updated_at)}</td>
       <td><button class="detail-button" type="button">查看</button></td>
     `;
+    const headings = rankTableBody.closest("table").querySelectorAll("th");
+    for (let index = 2; index <= 6; index++) element.cells[index].dataset.label = headings[index].textContent;
     element.querySelector("strong").textContent = row.display_name || "player";
     element.addEventListener("click", (event) => {
       if (event.target.closest("button")) event.stopPropagation();
@@ -1152,7 +1156,7 @@ async function loadLoungeData() {
   renderLoadingRank();
   renderActivityLoading();
 
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     renderEmptyRank(`Lv${activeLoungeLevel} 还没有玩家提交数据。`);
     renderActivityRows([]);
@@ -1194,7 +1198,7 @@ async function loadLoungeData() {
 }
 
 async function loadLoungeProfile() {
-  const client = getLoungeSupabase();
+  const client = getLoungeApi();
   if (!client) {
     updateLoungeProfileName();
     return;
@@ -1297,8 +1301,14 @@ loadLoungeProfile();
 loadLoungeData();
 
 if (new URLSearchParams(window.location.search).get("auth") === "confirmed") {
-  showNotice("邮箱确认完成，可以登录并提交数据了。", "注册完成");
+  showNotice("现在可以使用邮箱和密码登录，无需确认邮箱。", "注册完成");
   const cleanUrl = new URL(window.location.href);
   cleanUrl.searchParams.delete("auth");
   window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}`);
 }
+
+if (window.location.hash === "#guestbook-view") {
+  setCommunityView("guestbook");
+  document.querySelector("#guestbook-view").scrollIntoView();
+}
+if (new URLSearchParams(window.location.search).get("auth") === "login") openAuthModal("login");

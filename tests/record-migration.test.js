@@ -33,7 +33,10 @@ function parseCatalog(text, attachPublishedAliases) {
   return attachPublishedAliases ? recordsApi.attachPublishedLegacyIds(songs, level) : songs;
 }
 
-const publishedSongs = parseCatalog(publishedCatalogText, false);
+// Later Wiki releases persist new charts by stable ID only. Legacy charts
+// still exercise the frozen, pre-refresh alias even after a reorder.
+const publishedSongs = parseCatalog(publishedCatalogText, true);
+if (!publishedSongs.length) throw new Error("No published catalog provided.");
 const currentSongs = parseCatalog(fs.readFileSync(`diff/${level}.txt`, "utf8"), true);
 const aliasOwners = new Map();
 
@@ -58,7 +61,8 @@ publishedSongs.forEach((song, index) => {
 
 const migrated = recordsApi.migrateRecords(publishedRecords, currentSongs).records;
 publishedSongs.forEach((publishedSong) => {
-  const matches = currentSongs.filter((song) => song.legacyIds.includes(publishedSong.currentLegacyId));
+  const matches = currentSongs.filter((song) => song.id === publishedSong.currentLegacyId ||
+    song.legacyIds.includes(publishedSong.currentLegacyId));
   if (matches.length !== 1) {
     throw new Error(`Published key mapped ${matches.length} times: ${publishedSong.currentLegacyId}`);
   }

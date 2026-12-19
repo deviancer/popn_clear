@@ -1,106 +1,119 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>popn_clear</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <div class="home-shell">
-      <header class="home-topbar">
-        <a class="brand" href="./index.html" aria-label="popn_clear home">
-          <span class="brand-mark">pc</span>
-          <span>
-            <strong>popn_clear</strong>
-            <small>clear lamp sheet</small>
-          </span>
-        </a>
-        <nav class="home-nav" aria-label="main navigation">
-          <a href="./sheet.html?level=46">点灯表</a>
-          <a href="./lounge.html">交流室</a>
-          <a href="./srandom-lounge.html">Sran交流室</a>
-        </nav>
-      </header>
-
-      <main class="home-hero">
-        <section class="hero-copy" aria-label="site intro">
-          <div class="hero-card">
-            <p class="eyebrow">pop'n music clear lamp</p>
-            <h1>Popn_clear</h1>
-            <p class="hero-lede">一个按照难度记录 pop'n music 点灯等数据的网站。</p>
-            <div class="hero-icons" aria-hidden="true">
-              <img src="./icon/c_8.png" alt="" />
-              <img src="./icon/c_10.png" alt="" />
-              <img src="./icon/c_12.png" alt="" />
-            </div>
-            <div class="lamp-demo" aria-hidden="true">
-              <div class="demo-song-card">
-                <div class="demo-card-head">
-                  <div>
-                    <p>エンジェリオン(EX)</p>
-                    <h2>生命の環を紡いで</h2>
-                  </div>
-                  <span class="demo-danger">辛ゲージ</span>
-                </div>
-                <div class="demo-meta-grid">
-                  <div>
-                    <span>Notes</span>
-                    <strong>1769</strong>
-                  </div>
-                  <div>
-                    <span>Diff.</span>
-                    <strong>入門(-1.131±0.3)</strong>
-                  </div>
-                </div>
-                <div class="demo-control-grid">
-                  <div>
-                    <span>clear</span>
-                    <b class="demo-field demo-field-clear">
-                      <i class="demo-clear-clear">clear</i>
-                      <i class="demo-clear-fc">full combo</i>
-                      <i class="demo-clear-perfect">perfect</i>
-                    </b>
-                  </div>
-                  <div>
-                    <span>medal</span>
-                    <b class="demo-field demo-medal-field">
-                      <img class="demo-medal-clear" src="./icon/c_6.png" alt="" />
-                      <img class="demo-medal-fc" src="./icon/c_10.png" alt="" />
-                      <img class="demo-medal-perfect" src="./icon/c_12.png" alt="" />
-                    </b>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="home-actions" aria-label="account and level shortcuts">
-          <div class="auth-actions">
-            <a class="big-action primary" href="./sheet.html?level=46&auth=login">登录</a>
-            <a class="big-action secondary" href="./sheet.html?level=46&auth=register">注册</a>
-          </div>
-
-          <div class="quick-entry">
-            <span>选择难度进入：</span>
-            <div class="quick-levels" aria-label="level shortcuts">
-              <a href="./sheet.html?level=46">46</a>
-              <a href="./sheet.html?level=47">47</a>
-              <a href="./sheet.html?level=48">48</a>
-              <a href="./sheet.html?level=49">49</a>
-              <a href="./sheet.html?level=50">50</a>
-              <a href="./srandom.html?table=1">Sran1</a>
-              <a href="./srandom.html?table=2">Sran2</a>
-              <a href="./srandom.html?table=3">Sran3</a>
-              <a href="./srandom.html?table=4">Sran4</a>
-              <a href="./srandom.html?table=5">Sran5</a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer class="site-footer">Developed by deviancer</footer>
-    </div>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>popn_clear · pop'n music 点灯记录</title>
+  <link rel="icon" href="./icon/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css?v=20261219">
+  <link rel="stylesheet" href="./home.css?v=20261219-1">
+</head>
+<body class="home-page">
+  <header class="site-head" data-page="home"></header>
+  <main class="home-shell">
+    <section class="hero" aria-label="popn_clear">
+      <svg class="hero-graphics" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+            <circle r="2.7" cx="4" cy="4" fill="#fff" opacity=".3"/>
+          </pattern>
+          <clipPath id="dot-corners" clipPathUnits="objectBoundingBox">
+            <path d="M0 0H.31L.09 1H0ZM.87 0H1V1H.71Z"/>
+          </clipPath>
+          <path id="rainbow" d="M755 442 C940 360 858 -45 1230 33" fill="none"/>
+          <path id="star" d="m0-28 8 18 20 2-15 14 4 20L0 16l-17 10 4-20-15-14 20-2z" fill="#ffe647" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+          <path id="glint" fill="white" d="M0-23Q3-3 18 0 3 4 0 23-3 4-18 0-3-3 0-23Z"/>
+          <path id="music" d="M0 3v-32l31-7V-6a10 8 -22 1 1-6-7v-13L6-22V2A10 8 -22 1 1 0 3Z" stroke="white" stroke-width="3"/>
+        </defs>
+        <svg viewBox="0 0 1180 314" preserveAspectRatio="none">
+          <path fill="#2bc8e8" d="M0 0H1180V314H0Z"/>
+          <path d="M590 170 0 13V0h237ZM590 170 355 0h108ZM590 170 552 0h76ZM590 170 736 0h121ZM590 170 1020 0h160v54ZM590 170 1180 152v85ZM590 170 1063 314H888ZM590 170 733 314H627ZM590 170 518 314H394ZM590 170 260 314H0v-20ZM590 170 0 188v-78Z" fill="white" opacity=".14"/>
+          <g class="rainbow">
+            <use href="#rainbow" stroke="white" stroke-width="145"/>
+            <use href="#rainbow" stroke="#ff508a" stroke-width="133"/>
+            <use href="#rainbow" stroke="#ff943d" stroke-width="109" transform="translate(10 11)"/>
+            <use href="#rainbow" stroke="#ffe348" stroke-width="86" transform="translate(21 21)"/>
+            <use href="#rainbow" stroke="#66e592" stroke-width="62" transform="translate(31 31)"/>
+            <use href="#rainbow" stroke="white" stroke-width="38" transform="translate(41 41)"/>
+            <use href="#rainbow" stroke="#36cce9" stroke-width="55" transform="translate(53 55)"/>
+          </g>
+          <path fill="white" d="M-8 198Q27 182 56 232Q115 201 140 265Q174 247 195 282Q235 260 259 301Q295 288 319 322H-8ZM814 322Q828 295 860 297Q874 240 931 264Q956 183 1036 224Q1072 166 1139 207Q1143 159 1190 155V322Z"/>
+        </svg>
+        <rect width="100%" height="100%" fill="url(#dots)" clip-path="url(#dot-corners)"/>
+        <g class="decor">
+          <svg class="ornament wide" x="16%" y="40%" width="1" height="1"><use href="#star" transform="rotate(-13) scale(1.18)"/></svg>
+          <svg class="ornament right-star" x="94%" y="53%" width="1" height="1"><use href="#star" transform="rotate(14)"/></svg>
+          <svg class="ornament" x="6%" y="17%" width="1" height="1"><use href="#star" transform="rotate(-20) scale(.55)"/></svg>
+          <svg class="ornament left-note" x="7%" y="61%" width="1" height="1"><use href="#music" fill="#ff497e" transform="rotate(-13)"/></svg>
+          <svg class="ornament wide bass-note" x="23%" y="76%" width="1" height="1"><use href="#music" fill="#423786" transform="rotate(16) scale(1.06)"/></svg>
+          <svg class="ornament wide" x="87%" y="45%" width="1" height="1"><use href="#music" fill="#ff497e" transform="rotate(13) scale(1.12)"/></svg>
+          <svg class="ornament wide" x="25%" y="19%" width="1" height="1"><use href="#glint" transform="scale(.72)"/></svg>
+          <svg class="ornament wide" x="13%" y="64%" width="1" height="1"><use href="#glint" transform="scale(.48)"/></svg>
+          <svg class="ornament wide" x="74%" y="21%" width="1" height="1"><use href="#glint" transform="scale(.84)"/></svg>
+          <svg class="ornament wide" x="67%" y="70%" width="1" height="1"><use href="#glint" transform="scale(.53)"/></svg>
+          <svg class="ornament wide" x="5%" y="32%" width="1" height="1"><use href="#glint" transform="scale(.44)"/></svg>
+        </g>
+        <svg viewBox="0 0 1180 314" preserveAspectRatio="none">
+          <path d="M135 83l-13-12M198 192l14-6M1100 104l13-12M795 40l6-14" stroke="#ff487c" stroke-width="8"/>
+          <path d="m169 27 15 5m93 107-7 15M30 187l18-9M1045 180l18 9" stroke="#ffe847" stroke-width="8"/>
+          <path d="M365 41l8-16m21 233-15-6M1152 97l-13 18M846 148l-7-15" stroke="white" stroke-width="7"/>
+        </svg>
+      </svg>
+      <div class="hero-copy">
+        <h1 aria-label="popn_clear"><span>popn</span><b>_</b><span>clear</span></h1>
+        <p>pop'n music 点灯记录表</p>
+        <div class="hero-buttons">
+          <a class="action primary" id="resume" href="./sheet.html?level=46" data-icon="play"><span>开始点灯</span></a>
+          <button class="action" type="button" id="help" data-icon="book">使用指南</button>
+        </div>
+      </div>
+    </section>
+    <section class="level-select" aria-labelledby="level-selector">
+      <div class="section-top">
+        <h2 id="level-selector" data-icon="layers">选择难度 <small>LEVEL SELECT</small></h2>
+        <div class="switch" role="group" aria-label="难度表类型">
+          <button type="button" aria-pressed="true" data-mode="normal">常规难度</button>
+          <button type="button" aria-pressed="false" data-mode="sran" data-icon="shuffle">S-RANDOM</button>
+        </div>
+      </div>
+      <div class="levels" id="levels"></div>
+    </section>
+    <section class="rooms" aria-label="交流室">
+      <a class="room" href="./lounge.html">
+        <span class="room-symbol" data-icon="room"></span>
+        <div><h2>交流室</h2><p>分享点灯成绩，查看排行和留言</p></div>
+        <span class="visit" data-icon="next"></span>
+      </a>
+      <a class="room" href="./srandom-lounge.html">
+        <span class="room-symbol" data-icon="shuffle"></span>
+        <div><h2>Sran 交流室</h2><p>查看 S-RANDOM 成绩与动态</p></div>
+        <span class="visit" data-icon="next"></span>
+      </a>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span class="creator">Developed by <img src="./icon/DeviancerENE-en.png" width="2440" height="320" alt="DeviancerENE"></span>
+    <a href="https://popn.wiki/難易度表/lv46" target="_blank" rel="noopener">曲目数据 · popn.wiki</a>
+  </footer>
+  <dialog class="modal-panel guide" aria-labelledby="help-heading">
+    <form method="dialog"><button class="modal-close" aria-label="关闭">×</button></form>
+    <p class="eyebrow">HOW TO PLAY</p><h2 id="help-heading">使用指南</h2>
+    <h3>选择难度</h3><p>进入 Lv46–50，按分组或曲名找歌。难度值越大，同级内的评价越难。S-RANDOM 表可以单独记录乱谱成绩。</p>
+    <h3>快速点灯</h3><p>点击曲卡即可记为铜圆。再点依次升到铜棱、铜星、银圆、银棱、银星、金星。点铅笔可改奖牌、记录失败、输入分数或清空状态。</p>
+    <h3>分组全达成</h3>
+    <p class="medal-key"><span><img src="./icon/c_7.png" alt="">全棱</span><span><img src="./icon/c_8.png" alt="">全星</span><span><img src="./icon/c_9.png" alt="">全连</span><span><img src="./icon/c_12.png" alt="">全 P</span></p>
+    <p>徽章显示全组共同达到的最高档。例如铜棱、铜星和银圆混合显示全棱。银牌组还可达成全银棱、全银星。</p>
+    <h3>保存与分享</h3><p>每次修改自动保存在当前浏览器。登录后可手动上传或加载，上传成绩会更新交流室排行，可在交流室隐藏。</p>
+  </dialog>
+  <!-- cloud-client -->
+  <script src="./vendor/supabase-2.120.1.js"></script>
+  <script src="./supabase-config.js?v=20261219-1"></script>
+  <!-- /cloud-client -->
+  <script src="./ui.js?v=20261219-1"></script>
+  <script src="./record-identity.js?v=20261219-1"></script>
+  <script src="./srandom-data.js?v=20261219-1"></script>
+  <script src="./lamps.js?v=20261219-1"></script>
+  <script src="./home.js?v=20261219-1"></script>
+</body>
 </html>
