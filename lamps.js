@@ -27,9 +27,12 @@
     return { lamp, cleared, total: songs.length, badge: badges[lamp] };
   }
   function next(record) {
-    const level = Math.min(7, Math.max(1, tier(record) + 1));
+    const current = tier(record);
+    if (current === 7) return { clear: "fail", medal: badges.fail[1] };
+    if (current === 0) return { clear: "", medal: "" };
     // Easy/assist clears precede the bronze circle.
-    const index = record?.clear === "clear" && ["c_4","c_5"].includes(record.medal) ? 1 : level;
+    const assist = record?.clear === "clear" && ["c_4", "c_5"].includes(record.medal);
+    const index = assist ? 1 : Math.max(1, current + 1);
     return { clear: index === 7 ? "perfect" : index >= 4 ? "fc" : "clear", medal: badges[order[index]][1] };
   }
   const api = { summarize, next };

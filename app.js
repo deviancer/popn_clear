@@ -156,6 +156,9 @@ const authState = {
   user: null,
   profile: null,
 };
+const songComments = window.createSongComments({
+  getApiClient, currentUserId, currentDisplayName, openAuthModal,
+});
 const NETWORK_RETRY_MESSAGE = "网络加载失败，请检查网络，稍后重试。";
 const REGISTER_NETWORK_RETRY_MESSAGE = "注册网络加载失败，请检查网络，稍后重试。";
 
@@ -233,8 +236,9 @@ function openAuthModal(mode) {
   authEmail.focus();
 }
 
-function closeAuthModal() {
+function closeAuthModal(resumeComments = true) {
   authModal.hidden = true;
+  if (resumeComments) songComments.resume();
 }
 
 function loadState(level) {
@@ -341,6 +345,7 @@ function updateProfileName() {
     .querySelectorAll('[data-auth-action="login"], [data-auth-action="register"]')
     .forEach((button) => button.toggleAttribute("hidden", signedIn));
   document.querySelector('[data-auth-action="logout"]')?.toggleAttribute("hidden", !signedIn);
+  songComments.syncUser();
 }
 
 async function loadOrCreateProfile(defaultName = "") {
@@ -443,8 +448,9 @@ async function loginWithEmail() {
     return;
   }
 
-  closeAuthModal();
+  closeAuthModal(false);
   await showNotice("登录成功。");
+  songComments.resume();
 }
 
 async function registerWithEmail() {
@@ -489,7 +495,7 @@ async function registerWithEmail() {
     return;
   }
 
-  closeAuthModal();
+  closeAuthModal(false);
   if (data.session) {
     authState.user = data.user;
     try {
@@ -501,6 +507,7 @@ async function registerWithEmail() {
   } else {
     await showNotice("注册成功。现在可以直接使用邮箱和密码登录。", "注册完成");
   }
+  songComments.resume();
 }
 
 async function logoutUser() {
@@ -1291,6 +1298,10 @@ function renderCard(song) {
   find(".danger-badge").hidden = Number(song.notes) < 1537;
   edit.innerHTML = window.POPN_UI.icon("edit");
   edit.setAttribute("aria-label", "编辑成绩 " + song.title);
+  const comment = find(".comment-toggle");
+  comment.innerHTML = window.POPN_UI.icon("room");
+  comment.setAttribute("aria-label", "歌曲评论 " + song.title);
+  comment.addEventListener("click", () => songComments.open(song));
   fillOptions(clear, CLEAR_OPTIONS);
   fillOptions(rank, SCORE_RANKS);
 
@@ -1332,7 +1343,8 @@ function renderCard(song) {
     if (previous?.medal === patch.medal && previous.clear === patch.clear) return;
     commit(patch);
     quickUndo = { song, previous };
-    document.querySelector("#quick-text").textContent = MEDAL_LABELS[patch.medal] + "  ·  " + song.title;
+    const label = patch.clear === "fail" ? "Failed" : MEDAL_LABELS[patch.medal] || "未点灯";
+    document.querySelector("#quick-text").textContent = label + "  ·  " + song.title;
     quickToast.hidden = false;
     quickTimer = setTimeout(dismissQuick, 6500);
   });
@@ -1590,7 +1602,7 @@ authForm?.addEventListener("submit", async (event) => {
 });
 
 document.querySelectorAll('[data-modal-close="auth"]').forEach((button) => {
-  button.addEventListener("click", closeAuthModal);
+  button.addEventListener("click", () => closeAuthModal());
 });
 
 document.querySelectorAll('[data-modal-close="message"]').forEach((button) => {

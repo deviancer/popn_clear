@@ -1,13 +1,14 @@
 """Refresh normal charts from popn.wiki using only the Python standard library."""
 import argparse
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
 import sys
 from tempfile import NamedTemporaryFile
 import unicodedata
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from urllib.request import Request, urlopen
 
 DIFF = Path(__file__).resolve().parents[1] / "diff"
@@ -21,6 +22,7 @@ class CatalogParser(HTMLParser):
         super().__init__()
         self.tables = []
         self.row = self.cell = None
+        self.links = {}
         self.title = ""
         self.in_title = False
 
@@ -33,6 +35,10 @@ class CatalogParser(HTMLParser):
             self.row = []
         elif tag in ("th", "td"):
             self.cell = []
+        elif tag == "a" and self.row is not None and self.cell is not None:
+            href = unquote(dict(attrs).get("href") or "")
+            if re.fullmatch(r"/難易度表/[^/?#\\]+_(?:ex|h|n|easy)", href):
+                self.links.setdefault(id(self.row), []).append(href.split("/")[-1])
 
     def handle_data(self, data):
         if self.in_title:
@@ -72,7 +78,7 @@ def difficulty(row):
     return GROUPS.index(group), float(value[:-1].split("±")[0]) if value else 0
 
 
-def parse_page(page, level, previous):
+def parse_page(page, level, previous, pages=None):
     parser = CatalogParser()
     parser.feed(page)
     parser.close()
@@ -92,6 +98,14 @@ def parse_page(page, level, previous):
         if key in seen:
             raise ValueError(f"Duplicate chart: {key}")
         seen.add(key)
+        if pages is not None:
+            links = parser.links.get(id(row), [])
+            if len(links) != 1:
+                raise ValueError(f"Missing or ambiguous Wiki link: {key}")
+            upper, chart, title = key
+            # Match stableSongId in record-identity.js, independent of row order.
+            encoded = quote(title, safe="!'()*")
+            pages[f"popn-v2:{level}:{'U' if upper else 'N'}:{chart}:{encoded}"] = links[0]
     missing = old_keys - seen
     if missing:
         raise ValueError(f"Chart removed or renamed, review manually: {sorted(missing)[:5]}")
@@ -115,14 +129,21 @@ def download(level):
 def update(check=False, folder=DIFF, fetch=download):
     # Validate all five tables before replacing any files.
     changes = {}
+    pages = {}
     for level in LEVELS:
         path = folder / f"{level}.txt"
         prior = path.read_text(encoding="utf-8")
-        fresh = parse_page(fetch(level), level, prior)
+        fresh = parse_page(fetch(level), level, prior, pages)
         if prior != fresh:
             changes[path] = fresh
         print(f"Lv{level}: {len(prior.splitlines())} -> {len(fresh.splitlines())} "
               f"({'changed' if path in changes else 'unchanged'})")
+    if len(set(pages.values())) != len(pages):
+        raise ValueError("Different charts share a Wiki page")
+    index = folder / "wiki-pages.json"
+    links = json.dumps(pages, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    if not index.exists() or index.read_text(encoding="utf-8") != links:
+        changes[index] = links
     if check:
         return
     for path, fresh in changes.items():

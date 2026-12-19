@@ -24,7 +24,15 @@ test("each group displays the best medal earned by every member", () => {
   assert.equal(lamp(medal(12), medal(12)), "perfect");
   assert.equal(summarize([undefined,medal(1),medal(4),medal(10),medal(12)], read).cleared, 3);
 });
-test("quick taps start at bronze, advance once, and stop at perfect", () => {
-  for (const start of [null, {}, medal(1), medal(4), medal(5)]) assert.deepEqual(next(start), medal(6));
-  for (let i = 6; i <= 12; i++) assert.deepEqual(next(medal(i)), medal(Math.min(12,i+1)));
+test("quick taps cycle through perfect, failed, blank and bronze", () => {
+  const blank = { clear: "", medal: "" };
+  for (const start of [null, {}, medal(4), medal(5)]) assert.deepEqual(next(start), medal(6));
+  for (const failed of [medal(1), medal(2), medal(3), { clear: "failed" }]) assert.deepEqual(next(failed), blank);
+  let record = blank;
+  for (let round = 0; round < 2; round++) {
+    for (const expected of [6, 7, 8, 9, 10, 11, 12, 3, null]) {
+      record = next(record);
+      assert.deepEqual(record, expected ? medal(expected) : blank);
+    }
+  }
 });

@@ -31,7 +31,7 @@ jobs:
           node --test tests/lamps.test.js
       - name: Publish changed charts only
         run: |
-          git add -- diff/{46,47,48,49,50}.txt
+          git add -- diff/{46,47,48,49,50}.txt diff/wiki-pages.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -1,4 +1,5 @@
 import io
+import json
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -15,6 +16,10 @@ NEW = ["[解]", "[版]", "ポップⓊ(EX)", "PopⓊ", "180", "", "1220", "弱(-
 
 def page(level, *rows, header=HEADER):
     def tr(cells):
+        cells = list(cells)
+        if cells[0]:
+            slug = f"pop{level}{'_upper' if 'Ⓤ' in cells[-6] else ''}_ex"
+            cells[-6] = f'<a href="/難易度表/{slug}">{cells[-6]}</a>'
         return "<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
     return f"<title>Lv{level} [popn]</title><table>" + tr(header) + "".join(map(tr, rows)) + "</table>"
 
@@ -48,6 +53,9 @@ class SyncTest(unittest.TestCase):
             for path in paths:
                 self.assertEqual(path.read_text(encoding="utf8"), text(OLD))
             update(False, folder, lambda n: page(n, NEW, OLD))
+            links = json.loads((folder / "wiki-pages.json").read_text(encoding="utf8"))
+            self.assertEqual(links["popn-v2:46:U:EX:Pop"], "pop46_upper_ex")
+            self.assertEqual(links["popn-v2:50:N:EX:Pop"], "pop50_ex")
             for path in paths:
                 self.assertEqual(path.read_text(encoding="utf8"), text(NEW) + text(OLD))
 
