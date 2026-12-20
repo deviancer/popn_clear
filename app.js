@@ -118,6 +118,7 @@ const lampPie = document.querySelector("#lamp-pie");
 const pieLegend = document.querySelector("#pie-legend");
 const currentLevelLabel = document.querySelector("#current-level");
 const pageTitle = document.querySelector("#page-title");
+const posterOpen = document.querySelector("#poster-open");
 const batchToggle = document.querySelector("#batch-toggle");
 const batchPanel = document.querySelector("#batch-panel");
 const batchSelectionCount = document.querySelector("#batch-selection-count");
@@ -293,25 +294,34 @@ function buildLevelSnapshot(level = currentLevel) {
   };
 }
 
-function buildAccountSyncPayload(level = currentLevel) {
-  const state = loadState(level);
+function levelStatistics(levelSongs, state) {
   const counts = { fail: 0, clear: 0, fc: 0, perfect: 0, blank: 0 };
-  let medalCount = 0;
-  const levelSongs = songsByLevel[level] || (level === currentLevel ? songs : []);
+  const medalCounts = {};
+  let medal = 0;
 
   levelSongs.forEach((song) => {
-    const record = recordForSong(state, song);
+    const record = { ...recordForSong(state, song) };
     normalizeRecord(record);
     counts[recordKind(record)] += 1;
-    if (record.medal) medalCount += 1;
+    if (record.medal) {
+      medal += 1;
+      medalCounts[record.medal] = (medalCounts[record.medal] || 0) + 1;
+    }
   });
 
+  return { counts, medalCounts, medal, total: levelSongs.length, clear: counts.clear + counts.fc + counts.perfect };
+}
+
+function buildAccountSyncPayload(level = currentLevel) {
+  const state = loadState(level);
+  const levelSongs = songsByLevel[level] || (level === currentLevel ? songs : []);
+  const { counts, medal, total, clear } = levelStatistics(levelSongs, state);
   return {
     level,
-    total: levelSongs.length,
-    clear: counts.clear + counts.fc + counts.perfect,
+    total,
+    clear,
     fail: counts.fail,
-    medal: medalCount,
+    medal,
     fullCombo: counts.fc,
     perfect: counts.perfect,
     records: state,
@@ -1100,17 +1110,7 @@ function badgeMarkup(badge) {
 }
 
 function updateProgress() {
-  const state = loadState(currentLevel);
-  const total = songs.length;
-  const counts = { fail: 0, clear: 0, fc: 0, perfect: 0, blank: 0 };
-
-  songs.forEach((song) => {
-    const record = recordForSong(state, song);
-    normalizeRecord(record);
-    counts[recordKind(record)] += 1;
-  });
-
-  const cleared = counts.clear + counts.fc + counts.perfect;
+  const { counts, clear: cleared, total } = levelStatistics(songs, loadState(currentLevel));
   clearCount.textContent = `${cleared} / ${total}`;
   clearProgress.style.width = `${total ? (cleared / total) * 100 : 0}%`;
   document.querySelector("#percent").textContent = (total ? Math.floor(cleared * 100 / total) : 0) + "%";
@@ -1391,10 +1391,34 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
   return section;
 }
 
-function visibleSongsForMinor(major, minor) {
-  const group = songs.filter((song) => song.major === major && song.minor === minor && songMatches(song));
+function orderedMinorSongs(major, minor) {
+  const group = songsForFilter({ type: "sub", major, minor });
   return sortAscending ? group : group.reverse();
 }
+
+function posterData() {
+  const state = loadState(currentLevel);
+  const groups = orderedMajors().flatMap(major => orderedMinors(major).map(minor => {
+    const group = orderedMinorSongs(major, minor);
+    return {
+      major, minor, cleared: groupSummary(group).cleared,
+      songs: group.map(song => {
+        const record = window.POPN_RECORDS.comparableRecord(recordForSong(state, song));
+        const rank = SCORE_RANKS.find(item => item.value && item.value === record.scoreRank);
+        return { title: song.title, genre: song.genre, clear: record.clear, medal: record.medal, score: record.score, rank: rank?.label };
+      }),
+    };
+  }));
+  return {
+    level: currentLevel,
+    color: getComputedStyle(document.body).getPropertyValue("--level").trim(),
+    player: currentDisplayName(),
+    stats: levelStatistics(songs, state),
+    groups,
+  };
+}
+
+posterOpen.addEventListener("click", () => window.POPN_POSTER.open(posterData()));
 
 function renderSongs() {
   const fragment = document.createDocumentFragment();
@@ -1416,7 +1440,7 @@ function renderSongs() {
 
     orderedMinors(major).forEach((minor) => {
       if (activeFilter.type === "sub" && activeFilter.minor !== minor) return;
-      const minorSongs = visibleSongsForMinor(major, minor);
+      const minorSongs = orderedMinorSongs(major, minor).filter(songMatches);
       if (!minorSongs.length) return;
 
       const minorSection = makeSection(
@@ -1459,6 +1483,7 @@ async function loadLevel(level) {
   dismissQuick();
   currentLevel = level;
   songs = [];
+  posterOpen.disabled = true;
   groupList.replaceChildren();
   songList.textContent = "正在读取曲目…";
   showGroups(false);
@@ -1485,6 +1510,7 @@ async function loadLevel(level) {
   try { localStorage.setItem("popn_clear_last", JSON.stringify({ type:"normal", id:level })); }
   catch (error) { console.warn("无法保存上次浏览的难度", error); }
   songs = songsByLevel[level];
+  posterOpen.disabled = !songs.length;
   loadState(level);
   renderGroups();
   renderSongs();
@@ -1620,6 +1646,7 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (document.querySelector("#poster-dialog").open) return;
     setProfileMenuOpen(false);
     if (!authModal?.hidden) {
       closeAuthModal();

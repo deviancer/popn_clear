@@ -7,7 +7,7 @@
     <link rel="icon" href="./icon/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
     <link rel="stylesheet" href="./styles.css?v=20261219-1" />
-    <link rel="stylesheet" href="./sheet.css?v=20261219-2" />
+    <link rel="stylesheet" href="./sheet.css?v=20261220-1" />
     <link rel="stylesheet" href="./song-comments.css?v=20261219-2" />
   </head>
   <body class="sheet-page">
@@ -40,6 +40,7 @@
             <div class="pie-legend" id="pie-legend"></div>
           </section>
           <div class="group-head">
+            <button id="poster-open" type="button" data-icon="download" aria-haspopup="dialog" aria-controls="poster-dialog" disabled>生成点灯表</button>
             <span>难度分组</span>
             <button id="group-toggle" aria-expanded="false" aria-controls="group-list" data-icon="layers">全部分组</button>
             <button class="sort-button" id="sort-toggle" aria-pressed="false">排序 <strong id="sort-label">↑</strong></button>
@@ -170,6 +171,22 @@
       </article>
     </template>
 
+    <dialog id="poster-dialog" class="modal-panel" aria-labelledby="poster-title">
+      <button type="button" class="modal-close" aria-label="关闭点灯表预览" autofocus>×</button>
+      <h2 id="poster-title">点灯表预览</h2>
+      <p class="poster-hint">本级全部曲目 · 点图缩放，长按保存</p>
+      <div class="poster-scroll">
+        <p id="poster-status" role="status"></p>
+        <button id="poster-zoom" type="button" aria-label="放大预览" aria-describedby="poster-image" aria-pressed="false" hidden>
+          <img id="poster-image" alt="" />
+        </button>
+      </div>
+      <div class="poster-actions">
+        <label>图上 ID<input id="poster-name" type="text" maxlength="24" autocomplete="off" placeholder="本地玩家" /></label>
+        <a class="modal-primary" id="poster-save" data-icon="download" download>保存 PNG</a>
+      </div>
+    </dialog>
+
     <dialog id="song-comments" class="modal-panel" aria-labelledby="comments-title">
       <button class="modal-close" type="button" aria-label="关闭歌曲评论" autofocus>×</button>
       <header class="comments-head">
@@ -261,6 +278,7 @@
     <script src="./ui.js?v=20261219-1"></script>
     <script src="./lamps.js?v=20261219-3"></script>
     <script src="./song-comments.js?v=20261219-2"></script>
-    <script src="./app.js?v=20261219-3"></script>
+    <script src="./lamp-poster.js?v=20261220-3"></script>
+    <script src="./app.js?v=20261220-1"></script>
   </body>
 </html>
