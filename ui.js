@@ -37,7 +37,46 @@
       <path d="M5 48h70" stroke-width="4"/><path d="M8 50.5h64" stroke="white" stroke-width="3"/>
       <g stroke-width="4.2">${faces[face]}</g></svg>`;
   }
-  window.POPN_UI = { icon, pop };
+  // The chart ID already includes the table/level, difficulty and variant.
+  const banners = new Map();
+  async function loadBanners(table) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch("./icon/banners/" + table + ".json", { signal: controller.signal, cache: "no-cache" });
+      if (!response.ok) return;
+      for (const [id, entry] of Object.entries(await response.json())) {
+        const token = typeof entry === "string" ? entry : entry?.base;
+        if (typeof token === "string" && /^\d+-[a-f0-9]{16}$/.test(token)) {
+          banners.set(id, {url: "./icon/banners/" + token + ".png", base: typeof entry !== "string"});
+        }
+      }
+    } catch {
+      // A missing index must never prevent access to lamp records.
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function bannerUrl(id) {
+    return banners.get(id)?.url;
+  }
+
+  function addBanner(parent, id) {
+    const banner = banners.get(id);
+    if (!banner) return;
+    const image = new Image(244, 58);
+    image.className = banner.base ? "song-banner base-cover" : "song-banner";
+    if (banner.base) image.title = "此 UPPER 谱面使用同曲原版封面";
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.onerror = () => image.remove();
+    image.src = banner.url;
+    parent.prepend(image);
+  }
+
+  window.POPN_UI = { icon, pop, loadBanners, bannerUrl, addBanner };
   const header = document.querySelector(".site-head");
   if (!header) return;
   const page = header.dataset.page;

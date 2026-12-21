@@ -76,49 +76,66 @@ body:has(#poster-dialog[open]) {overflow:hidden}
 .batch-toggle svg {color:var(--accent)}
 .batch-toggle:hover,.batch-toggle[aria-pressed=true] {background:#ffe353}
 .song-sections {margin-top:22px}
-.major-section+.major-section {margin-top:28px}
-.section-heading {gap:10px;margin-bottom:11px}
+.major-section+.major-section {margin-top:22px}
+.section-heading {gap:10px;margin-bottom:8px}
 .section-heading h2 {background:var(--ink);color:white;font-size:1.08rem;border-radius:10px;padding:4px 13px;line-height:1.5}
 .section-heading>span {font-size:.81rem;color:var(--muted);font-weight:1000}
 .section-heading:after {content:"";height:2px;background:#d4dbeb;flex:1}
 .section-heading .collapse-button {order:2;min-height:28px;min-width:28px}
-.major-section>.song-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}
+.major-section>.song-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .minor-section {grid-column:1/-1}
 .minor-section:has(.song-card:only-child):has(+ .minor-section .song-card:only-child),
 .minor-section:has(.song-card:only-child)+.minor-section:has(.song-card:only-child) {grid-column:span 1}
-.minor-section>.section-heading {gap:9px;margin-bottom:8px}
+.minor-section>.section-heading {gap:9px;margin-bottom:6px}
 .minor-section>.section-heading:after {height:0}
 .minor-section h2 {font-size:.93rem;color:var(--ink);background:none;padding:0;border-radius:0}
 .minor-section h2:before {content:"";display:inline-block;width:5px;height:15px;border-radius:5px;background:var(--level-mark,var(--level));vertical-align:-2px;margin-right:7px}
-.minor-section>.song-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px 16px;align-items:start}
+.minor-section>.song-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px 16px}
+.minor-section>.song-list:has(.control-grid:not([hidden])) {align-items:start}
 .song-section.collapsed>.section-heading {margin-bottom:0}
 .song-card {
-  --tint:white;--rim:#cbd2e4;position:relative;min-width:0;border:1.5px solid var(--rim);border-radius:16px;background:var(--tint);
+  --tint:white;--rim:#cbd2e4;display:grid;min-width:0;border:1.5px solid var(--rim);border-radius:16px;background:var(--tint);
   box-shadow:0 3px color-mix(in srgb,var(--rim) 62%,#fff);transition:box-shadow .14s,border-color .14s;container-type:inline-size
 }
 .song-card:hover,.song-card:focus-within {border-color:var(--ink);box-shadow:0 3px var(--ink)}
-.song-main {display:flex;width:100%;align-items:center;text-align:left;padding:15px 56px 15px 17px;border-radius:inherit;gap:10px;min-height:110px;touch-action:manipulation}
-.song-content {flex:1;min-width:0}
+.song-summary {
+  display:grid;grid-template-columns:minmax(0,1fr) 126px 98px;grid-template-areas:"song meta side";
+  position:relative;align-items:center;gap:11px;padding:9px 11px 9px 12px;border-radius:inherit
+}
+/* Extend the lamp button over the artwork, stats and medal, stopping before the editor. */
+.song-main {grid-area:song;text-align:left;touch-action:manipulation}
+.song-main::after {content:"";position:absolute;inset:0;border-radius:16px}
+.song-main:focus-visible {outline:none}
+.song-main:focus-visible::after {outline:3px solid #376aff;outline-offset:3px}
+.song-content {display:flex;flex-direction:column;align-items:start;gap:6px}
+.song-heading {min-width:0}
+.song-banner {display:block;flex:none;width:min(244px,100%);height:auto;aspect-ratio:244/58;object-fit:contain;border-radius:5px;box-shadow:0 0 0 1px #23234224}
 .title,.genre {display:block;overflow-wrap:anywhere}
-.title {font-size:1.08rem;line-height:1.32;margin:3px 0 12px;letter-spacing:-.015em}
-.genre {font-size:.76rem;color:#646783;font-weight:800}
-.meta-grid {flex-wrap:wrap;font-size:.68rem;color:#686a83;gap:5px 12px;font-weight:1000}
-.meta-grid b {font-size:.8rem;color:var(--ink)}
-.difficulty,.danger-badge {font-size:.765rem;background:color-mix(in srgb, var(--level) 19%,white);border-radius:6px;color:var(--ink);padding:3px 7px}
+.title {font-size:1.025rem;line-height:1.28;margin-top:2px;letter-spacing:-.015em;text-wrap:pretty}
+.genre {font-size:.76rem;line-height:1.32;color:#61647e;font-weight:800}
+.meta-grid {grid-area:meta;flex-wrap:wrap;justify-content:space-between;font-size:.7rem;color:#62657e;gap:4px 10px;font-weight:1000}
+.meta-grid>span {white-space:nowrap}
+.meta-grid b {font-size:.84rem;color:var(--ink);margin-left:2px}
+.difficulty,.danger-badge {font-size:.765rem;background:color-mix(in srgb, var(--level) 23%,white);border-radius:6px;color:var(--ink);padding:3px 7px}
 .danger-badge {background:#ffe0e5;color:#ab1741}
-.icon-rail {display:grid;justify-items:center;gap:5px}
-.unrecorded-badge,.edit-toggle,.card-select,.comment-toggle {display:grid;place-items:center;border-radius:50%;width:35px;height:35px;color:#737c99}
-.unrecorded-badge {font-size:1.35rem;border:2px dashed #c9cfe1;line-height:1}
-.song-main:hover .unrecorded-badge {background:#fff3a3;border-color:var(--ink);color:var(--ink)}
-.edit-toggle,.card-select,.comment-toggle {position:absolute;right:12px;top:16px;background:#f1f3fa;color:#484d6b}
-.comment-toggle {top:59px;background:#e5edff;color:#28589f}
+.card-side {
+  grid-area:side;align-self:stretch;display:grid;justify-items:center;align-content:center;gap:6px;
+  padding-left:12px;border-left:1px dashed color-mix(in srgb,var(--rim) 85%,transparent)
+}
+.icon-rail {display:grid;justify-items:center;align-content:center;min-height:64px}
+.unrecorded-badge {display:grid;place-items:center;border-radius:50%;width:52px;height:52px;font-size:1.65rem;color:#78839f;background:#f8faff;border:2px dashed #b9c3db;line-height:1}
+.song-main:hover ~ .card-side .unrecorded-badge {background:#fff3a3;border-color:var(--ink);color:var(--ink)}
+.medal-preview {width:60px;height:60px;object-fit:contain}
+.score-preview {width:19px;height:19px;object-fit:contain}
+.score-line {font-size:.82rem;line-height:1.1;gap:3px;color:var(--ink);font-weight:1000}
+.score-line:not(:has(img:not([hidden]))):has(.score-value:empty) {display:none}
+.icon-rail:has(.score-preview:not([hidden]),.score-value:not(:empty)) :is(.medal-preview,.unrecorded-badge) {width:45px;height:45px}
+.card-actions {position:relative;display:flex;gap:8px}
+.edit-toggle,.card-select,.comment-toggle {display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:#f0f2fa;color:#484d6b;touch-action:manipulation}
+.comment-toggle {background:#e5edff;color:#28589f}
 .comment-toggle:hover,.comment-toggle:focus-visible {background:#bfdaff;color:var(--ink)}
 .edit-toggle svg {width:17px}
 .edit-toggle:hover,.edit-toggle[aria-expanded=true] {background:#ffe45a;color:var(--ink)}
-.medal-preview {width:39px;height:39px;object-fit:contain}
-.score-preview {height:23px;max-width:40px;object-fit:contain}
-.score-line {font-size:.83rem;gap:3px;color:var(--ink);font-weight:1000}
-.score-line:not(:has(img:not([hidden]))):has(.score-value:empty) {display:none}
 .status-fail {--tint:#e4efff;--rim:#8ca8ce}
 .status-clear {--tint:#ffe2d1;--rim:#db9774}
 .status-clear-green {--tint:#caf8e7;--rim:#6dcfa7}
@@ -129,22 +146,49 @@ body:has(#poster-dialog[open]) {overflow:hidden}
 .control-grid label {display:grid;gap:5px;font-size:.73rem;text-transform:uppercase;color:#5a5b70;font-weight:1000;min-width:0}
 .control-grid :is(select,input) {width:100%;min-height:38px;padding:6px;font-size:.87rem;color:var(--ink);border-radius:8px}
 .control-grid select {padding-right:24px;background-position:calc(100% - 4px) center}
+/* Use a column for the chart stats in the two-card layout. */
+@container (444px <= width < 880px) {
+  .meta-grid {display:grid;gap:6px;justify-content:stretch}
+  .meta-grid>span {display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+  .meta-grid :is(.difficulty,.danger-badge) {justify-content:center;padding:3px 0}
+  .meta-grid b {font-size:.93rem;line-height:1.25}
+}
+@container (min-width:625px) {
+  .song-content {flex-direction:row;align-items:center;gap:16px}
+  .song-banner {width:min(30cqi,244px)}
+  .title {font-size:1.1rem}
+}
+@container (min-width:880px) {
+  .song-summary {grid-template-columns:minmax(0,1fr) auto 98px;column-gap:22px}
+  .meta-grid {max-width:45cqi;gap:5px 14px}
+}
 @container (max-width:465px) {
   .control-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .song-main {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:14px 56px 14px 14px}
-  .song-content {display:contents}
-  .genre,.title {grid-column:1;min-width:0}
-  .title {margin:0;font-size:1rem}
-  .icon-rail {grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:6px}
-  .score-line {flex-direction:column;gap:0}
-  .meta-grid {grid-column:1/-1;margin-top:4px;gap:6px 10px}
-  .medal-preview {width:35px;height:35px}
+}
+@container (width < 444px) {
+  .song-summary {grid-template-areas:"song side" "meta meta";gap:6px 10px;padding-block:8px;grid-template-columns:minmax(0,1fr) 98px}
+  .title {font-size:1rem}
+  .card-side {padding-left:10px;gap:4px}
+  .card-actions {gap:6px}
+  .card-actions button {width:40px;height:40px}
+  .meta-grid:has(.danger-badge:not([hidden])) {column-gap:5px;font-size:.66rem}
+  .meta-grid:has(.danger-badge:not([hidden])) b {margin-left:0;font-size:.78rem}
+  .meta-grid :is(.difficulty,.danger-badge) {padding-inline:5px;font-size:.74rem}
+}
+@container (width < 358px) {
+  .meta-grid>span:has(b) {display:grid;justify-items:center;line-height:1.25}
+}
+@container (max-width:330px) {
+  .song-summary {grid-template-columns:minmax(0,1fr) 93px;column-gap:7px;padding-inline:10px}
+  .card-side {padding-left:6px}
+  .meta-grid :is(.difficulty,.danger-badge) {padding-inline:3px}
+  .meta-grid b {margin-left:0;font-size:.79rem}
 }
 #quick-toast {position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;z-index:50;max-width:94vw;background:var(--ink);color:#fff;padding:8px 9px 8px 18px;border-radius:16px;box-shadow:0 4px 20px #23234240}
 #quick-text {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #quick-undo {background:#ffdf4e;color:var(--ink);padding:7px 15px;border-radius:10px;white-space:nowrap}
 .card-select,.batch-mode .edit-toggle,.batch-mode .comment-toggle {display:none}
-.batch-mode .card-select {display:grid;top:38px;border:2px solid #b9bed2;background:white;border-radius:10px;z-index:1}
+.batch-mode .card-select {display:grid;border:2px solid #b9bed2;background:white;border-radius:10px}
 .song-card.is-selected,.batch-mode .is-selected .card-select {border-color:var(--ink);background:#fff3a8;box-shadow:0 2px var(--ink)}
 .batch-section-select {font-size:.78rem;border-radius:8px;font-weight:1000;padding:5px 10px;border:1px solid #c2c9db;background:white}
 .batch-section-select.has-selection {background:#ffdf4e}

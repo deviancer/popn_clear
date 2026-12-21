@@ -2,6 +2,8 @@
 (() => {
   const width = 1440, margin = 28, rail = 182, startY = 482;
   const cellStyle = { height: 96, title: 27, genre: 21, score: 22, gap: 4 };
+  const cover = { width: 246, height: 60, gap: 16 };
+  const coverSpace = cover.width + cover.gap;
   const ink = "#232342", muted = "#5b607e";
   const family = 'Nunito, "Yu Gothic", Meiryo, "Microsoft YaHei UI", "PingFang SC", sans-serif';
   const groupColors = {
@@ -19,6 +21,52 @@
     image.src = url;
     await image.decode();
     return image;
+  }
+
+  // Cards are lazy-loaded and may be filtered out. Export from the level snapshot.
+  async function loadCovers(data) {
+    const queue = new Map();
+    for (const group of data.groups) {
+      for (const song of group.songs) {
+        const url = window.POPN_UI.bannerUrl(song.id);
+        if (!url) continue;
+        if (!queue.has(url)) queue.set(url, []);
+        queue.get(url).push(song);
+      }
+    }
+    const pending = queue.entries();
+    const active = new Set();
+    let stopped = false;
+    function stop() {
+      stopped = true;
+      for (const image of active) image.removeAttribute("src");
+    }
+    async function worker() {
+      while (!stopped) {
+        const next = pending.next();
+        if (next.done) return;
+        const [url, songs] = next.value;
+        const image = new Image();
+        active.add(image);
+        try {
+          image.src = url;
+          await image.decode();
+          for (const song of songs) song.banner = image;
+        } catch {
+          // Keep this cell text-only; the other covers are independent.
+        } finally {
+          active.delete(image);
+        }
+      }
+    }
+    const timeout = setTimeout(stop, 20000);
+    dialog.addEventListener("close", stop);
+    try {
+      await Promise.all(Array.from({length: Math.min(8, queue.size)}, worker));
+    } finally {
+      clearTimeout(timeout);
+      dialog.removeEventListener("close", stop);
+    }
   }
 
   async function artwork(level, color) {
@@ -219,13 +267,15 @@
   }
 
   function measureCell(ctx, song, w, columns) {
-    const { gap, score: scoreSize } = cellStyle;
-    const titleSize = cellStyle.title + (columns < 3 ? 3 : 0);
-    const genreSize = cellStyle.genre + (columns < 3 ? 1 : 0);
+    const { gap } = cellStyle;
+    const scoreSize = song.banner ? 20 : cellStyle.score;
+    const largeText = columns < 3 && !song.banner;
+    const titleSize = cellStyle.title + (largeText ? 3 : 0);
+    const genreSize = cellStyle.genre + (largeText ? 1 : 0);
     const score = [song.rank, song.score].filter(v => v || v === 0).join("  ");
     ctx.font = "900 " + scoreSize + "px " + family;
     const scoreWidth = Math.min(ctx.measureText(score).width, 160);
-    const available = w - 96;
+    const available = w - 96 - (song.banner ? coverSpace : 0);
     const rows = [];
     function addLines(value, size, color, weight) {
       if (!value) return;
@@ -240,7 +290,7 @@
     // The genre already includes the chart type, e.g. (H) or (EX).
     addLines(song.genre, genreSize, muted, 800);
     addLines(song.title, titleSize, song.clear ? ink : muted, 900);
-    const fitsScore = row => row && row.width + scoreWidth + 16 <= available;
+    const fitsScore = row => !song.banner && row && row.width + scoreWidth + 16 <= available;
     const sideScore = score && rows.every(fitsScore);
     if (score && !sideScore) {
       const inline = [rows[0], rows.at(-1)].find(fitsScore);
@@ -267,7 +317,8 @@
       // Balance the last rows, e.g. seven charts occupy 3 + 2 + 2.
       for (let i = 0; i < songs.length;) {
         const remaining = songs.length - i;
-        const columns = Math.ceil(remaining / Math.ceil(remaining / 3));
+        const count = Math.ceil(remaining / Math.ceil(remaining / 3));
+        const columns = count === 3 && songs.slice(i, i + count).some(s => s.banner) ? 2 : count;
         const w = (width - margin * 2 - rail - 14) / columns - 10;
         const cells = songs.slice(i, i + columns).map(song => measureCell(ctx, song, w, columns));
         const h = Math.max(cellStyle.height, ...cells.map(cell => cell.contentHeight + 16));
@@ -301,6 +352,16 @@
       ctx.lineWidth = 3;
       ctx.stroke();
       box(ctx, x + 31, center - 2, 20, 4, 2, "#aeb8ce");
+    }
+    if (song.banner) {
+      const { naturalWidth, naturalHeight } = song.banner;
+      const scale = Math.min(1, cover.width / naturalWidth, cover.height / naturalHeight);
+      const bw = naturalWidth * scale, bh = naturalHeight * scale;
+      const bx = Math.round(x + 80 + (cover.width - bw) / 2), by = Math.round(center - bh / 2);
+      box(ctx, bx - 1, by - 1, bw + 2, bh + 2, 3, "#2323424d");
+      ctx.drawImage(song.banner, bx, by, bw, bh);
+      x += coverSpace;
+      w -= coverSpace;
     }
     let top = center - song.contentHeight / 2;
     if (song.sideScore) text(ctx, song.sideScore, x + w - 16, center, cellStyle.score, muted, "right", 160);
@@ -339,7 +400,10 @@
     const ctx = canvas.getContext("2d", { alpha: false });
     const { sections, height } = layout(ctx, data.groups);
     // Leave headroom on mobile browsers with a 16-megapixel canvas limit.
-    const scale = Math.min(1, Math.sqrt(14000000 / (width * height)), 10000 / height);
+    const mobile = navigator.maxTouchPoints > 0 || matchMedia("(max-width: 768px)").matches;
+    const scale = mobile
+      ? Math.min(1, Math.sqrt(14000000 / (width * height)), 10000 / height)
+      : Math.min(1, Math.sqrt(32000000 / (width * height)), 24000 / height);
     canvas.width = Math.ceil(width * scale);
     canvas.height = Math.ceil(height * scale);
     ctx.scale(scale, scale);
@@ -399,8 +463,8 @@
     status.hidden = false;
     timer = setTimeout(async () => {
       try {
-        assets ??= artwork(snapshot.level, snapshot.color);
-        const art = await assets;
+        assets ??= Promise.all([artwork(snapshot.level, snapshot.color), loadCovers(snapshot)]);
+        const [art] = await assets;
         if (revision !== current) return;
         const blob = await render({ ...snapshot, player: name.value.trim() || "本地玩家" }, art);
         if (revision !== current) return;

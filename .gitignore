@@ -6,6 +6,7 @@ node_modules/
 *.dump
 *.backup
 backups/
+lamp-covers-local/
 dist/
 *.log
 .test-data/

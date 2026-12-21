@@ -31,7 +31,9 @@
 .sran-card-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(214px,100%),1fr));gap:14px}
 .sran-card {display:flex;flex-direction:column;gap:9px;border-radius:16px;background:white;box-shadow:0 3px #dbe1f2;border:1.5px solid #cbd2e4;padding:13px 15px;text-align:left;touch-action:manipulation;transition:box-shadow .15s,border-color .15s}
 .sran-card-difficulty {font-size:.76rem;font-weight:1000;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--level) 20%,white)}
+.sran-card:has(.base-cover) .sran-card-difficulty::after {content:"原曲封面";display:inline-block;margin-left:6px;font-size:.68rem;color:#5b607e}
 .sran-card-genre {overflow-wrap:anywhere;line-height:1.35}
+.sran-card .song-banner {display:block;width:min(244px,100%);height:auto;aspect-ratio:244/58;object-fit:contain;align-self:center;border-radius:4px;box-shadow:0 0 0 1px #23234224}
 .sran-card-footer {margin-top:auto;width:100%;font-size:.81rem;color:var(--muted)}
 .sran-card-footer em {font-style:normal;font-weight:1000;font-size:.75rem}
 .sran-card.status-easy-clear {background:#cefaea;border-color:#68caa6}

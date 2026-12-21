@@ -181,6 +181,7 @@ function renderCard(song) {
   footer.append(level, status);
 
   card.append(difficulty, genre, footer);
+  window.POPN_UI.addBanner(card, song.id);
   applyCardStatus(card, song);
   card.addEventListener("click", () => {
     const next = nextStatus(statusFor(song));
@@ -257,9 +258,10 @@ async function loadTable(table) {
   updateNavigation();
   songList.textContent = "正在加载…";
 
+  const banners = window.POPN_UI.loadBanners("Sran" + table);
   const response = await fetch(`./diff/Sran${table}.txt`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Failed to load diff/Sran${table}.txt`);
-  const text = await response.text();
+  const [text] = await Promise.all([response.text(), banners]);
   if (table !== currentTable) return;
   catalog = parseSrandomText(text, table);
   try { localStorage.setItem("popn_clear_last", JSON.stringify({ type:"sran", id:table })); }

@@ -1290,6 +1290,7 @@ function renderCard(song) {
   const score = find(".score-input");
   const rank = find(".score-rank-select");
   node.dataset.songId = songId(song);
+  window.POPN_UI.addBanner(find(".song-content"), song.id);
   find(".genre").textContent = song.genre;
   find(".title").textContent = song.title;
   find(".notes").textContent = song.notes || "–";
@@ -1405,7 +1406,7 @@ function posterData() {
       songs: group.map(song => {
         const record = window.POPN_RECORDS.comparableRecord(recordForSong(state, song));
         const rank = SCORE_RANKS.find(item => item.value && item.value === record.scoreRank);
-        return { title: song.title, genre: song.genre, clear: record.clear, medal: record.medal, score: record.score, rank: rank?.label };
+        return { id: song.id, title: song.title, genre: song.genre, clear: record.clear, medal: record.medal, score: record.score, rank: rank?.label };
       }),
     };
   }));
@@ -1498,9 +1499,11 @@ async function loadLevel(level) {
 
   try {
     if (!songsByLevel[level]) {
+      const banners = window.POPN_UI.loadBanners(level);
       const response = await fetch("./diff/" + level + ".txt", { cache: "no-store" });
       if (!response.ok) throw Error(response.statusText);
-      songsByLevel[level] = parseDiffText(await response.text(), level);
+      const [text] = await Promise.all([response.text(), banners]);
+      songsByLevel[level] = parseDiffText(text, level);
     }
   } catch (error) {
     if (level === currentLevel) songList.textContent = "曲目加载失败，请点击等级重试。";

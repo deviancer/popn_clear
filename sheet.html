@@ -7,7 +7,7 @@
     <link rel="icon" href="./icon/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
     <link rel="stylesheet" href="./styles.css?v=20261219-1" />
-    <link rel="stylesheet" href="./sheet.css?v=20261220-1" />
+    <link rel="stylesheet" href="./sheet.css?v=20261221-2" />
     <link rel="stylesheet" href="./song-comments.css?v=20261219-2" />
   </head>
   <body class="sheet-page">
@@ -128,28 +128,36 @@
 
     <template id="song-card-template">
       <article class="song-card">
-        <button class="card-select" type="button" aria-pressed="false" aria-label="选择歌曲">
-          <span aria-hidden="true"></span>
-        </button>
-        <button type="button" class="song-main">
-          <span class="song-content">
-            <span class="genre"></span>
-            <strong class="title"></strong>
-            <span class="meta-grid">
-              <span class="difficulty"></span>
-              <span>BPM <b class="bpm"></b></span>
-              <span>NOTES <b class="notes"></b></span>
-              <span class="danger-badge" hidden>辛ゲージ</span>
+        <div class="song-summary">
+          <button type="button" class="song-main">
+            <span class="song-content">
+              <span class="song-heading">
+                <span class="genre"></span>
+                <strong class="title"></strong>
+              </span>
             </span>
-          </span>
-          <span class="icon-rail">
-            <span class="unrecorded-badge" aria-label="未点灯">＋</span>
-            <img class="medal-preview" alt="" hidden />
-            <span class="score-line"><img class="score-preview" alt="" hidden /><span class="score-value"></span></span>
-          </span>
-        </button>
-        <button type="button" class="edit-toggle" title="编辑成绩" aria-expanded="false"></button>
-        <button type="button" class="comment-toggle" title="歌曲评论" aria-haspopup="dialog" aria-controls="song-comments"></button>
+          </button>
+          <div class="meta-grid">
+            <span class="difficulty"></span>
+            <span>BPM <b class="bpm"></b></span>
+            <span>NOTES <b class="notes"></b></span>
+            <span class="danger-badge" hidden>辛ゲージ</span>
+          </div>
+          <div class="card-side">
+            <div class="icon-rail">
+              <span class="unrecorded-badge" aria-label="未点灯">＋</span>
+              <img class="medal-preview" alt="" hidden />
+              <span class="score-line"><img class="score-preview" alt="" hidden /><span class="score-value"></span></span>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="edit-toggle" title="编辑成绩" aria-expanded="false"></button>
+              <button type="button" class="comment-toggle" title="歌曲评论" aria-haspopup="dialog" aria-controls="song-comments"></button>
+              <button class="card-select" type="button" aria-pressed="false" aria-label="选择歌曲">
+                <span aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </div>
         <div class="control-grid" hidden>
           <label>
             <span>clear</span>
@@ -275,10 +283,10 @@
     <script src="./supabase-config.js?v=20261219-1"></script>
     <!-- /cloud-client -->
     <script src="./record-identity.js?v=20261219-1"></script>
-    <script src="./ui.js?v=20261219-1"></script>
+    <script src="./ui.js?v=20261221-1"></script>
     <script src="./lamps.js?v=20261219-3"></script>
     <script src="./song-comments.js?v=20261219-2"></script>
-    <script src="./lamp-poster.js?v=20261220-3"></script>
-    <script src="./app.js?v=20261220-1"></script>
+    <script src="./lamp-poster.js?v=20261221-1"></script>
+    <script src="./app.js?v=20261221-1"></script>
   </body>
 </html>
