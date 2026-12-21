@@ -30,18 +30,48 @@
 }
 #poster-open:enabled:hover {background:#ffed85}
 #poster-open svg {width:17px}
-#poster-dialog {width:min(860px,calc(100% - 24px));padding:20px;overflow:hidden}
+#poster-dialog {width:min(1360px,calc(100% - 24px));padding:20px;overflow:hidden}
 #poster-dialog[open] {display:flex;flex-direction:column;height:min(92dvh,1200px);max-height:92dvh}
-#poster-dialog h2 {margin:0 40px 3px 0;font-size:1.35rem}
-.poster-hint {color:var(--muted);font-size:.85rem;margin-bottom:12px}
+#poster-dialog h2 {margin:0 0 2px;font-size:1.35rem}
+.poster-toolbar,.poster-options,.poster-switch,.poster-caption {display:flex;align-items:center}
+.poster-toolbar {justify-content:space-between;gap:12px;margin:0 46px 14px 0}
+.poster-hint {color:var(--muted);font-size:.85rem}
+.poster-options {gap:12px}
+.poster-switch {background:#eef1fa;border:1px solid var(--line);padding:3px;border-radius:13px;gap:2px}
+.poster-switch label {position:relative;cursor:pointer;flex:1}
+.poster-switch input {position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+#poster-dialog .poster-switch input {min-height:0;height:100%}
+.poster-switch span {text-align:center;color:var(--muted);border-radius:9px;font-weight:900;white-space:nowrap;padding:7px 14px}
+.poster-switch label:hover span {color:var(--ink);background:#ffffffb3}
+.poster-switch input:checked+span {background:var(--ink);color:white;box-shadow:0 2px 0 #15152c26}
+.poster-switch input:focus-visible+span {outline:3px solid #376aff;outline-offset:2px}
+#poster-warning {color:#904a13;font-size:.85rem;margin:0 0 10px}
+#poster-warning button {color:var(--blue);text-decoration:underline}
 .poster-scroll {flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;background:var(--page);border:1px solid var(--line);border-radius:12px}
-#poster-status {padding:40px 10px;text-align:center;color:var(--muted)}
+#poster-loading {
+  display:grid;place-items:center;min-height:100%;padding:16px;
+  background:radial-gradient(#dfe4f5 1px,transparent 1.2px) 0 0/18px 18px
+}
+.poster-progress {width:min(100%,340px);text-align:center;min-width:0}
+.poster-mascot svg {width:70px;transform:rotate(-12deg);filter:drop-shadow(0 3px #23234225)}
+.poster-caption {justify-content:space-between;gap:6px;margin:14px 0 8px;font-size:.94rem;font-weight:900}
+#poster-status:has(+ #poster-count:empty) {margin:auto}
+#poster-count:empty {display:none}
+#poster-count {color:var(--muted);font-variant-numeric:tabular-nums}
+#poster-progress {
+  display:block;appearance:none;width:100%;height:16px;overflow:hidden;background:white;
+  border:var(--frame);border-radius:12px;box-shadow:0 2px var(--ink);accent-color:var(--pink)
+}
+#poster-progress::-webkit-progress-bar {background:white}
+#poster-progress::-webkit-progress-value {background:repeating-linear-gradient(-55deg,#ff457c 0 12px,#ff719b 12px 20px)}
+#poster-progress::-moz-progress-bar {background:var(--pink)}
 #poster-zoom {display:block;width:100%;cursor:zoom-in;outline-offset:-3px}
-#poster-zoom[aria-pressed=true] {width:min(300%,1080px);cursor:zoom-out}
+#poster-zoom[aria-pressed=true] {width:min(360%,var(--poster-zoom-width,1920px));cursor:zoom-out}
 #poster-image {display:block;width:100%}
 .poster-actions {display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 4px}
 .poster-actions label {display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
 #poster-name {max-width:260px}
+.poster-actions label {flex:1}
 #poster-save:not([href]) {opacity:.5;pointer-events:none}
 body:has(#poster-dialog[open]) {overflow:hidden}
 .sort-button {border-radius:20px;padding:4px 9px;font-size:.8rem;background:#f0f2fb}
@@ -396,6 +426,13 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   .search-box {flex:1;min-width:0}
   .search-box input {width:100%;font-size:1rem}
   .batch-toggle {font-size:.86rem;gap:4px}
+}
+@media(max-width:745px) {
+  .poster-toolbar {align-items:stretch;flex-direction:column;gap:10px;margin:0 0 12px}
+  .poster-options {gap:8px}
+  .poster-switch {flex:1;min-width:0}
+  .poster-switch span {padding:8px 2px;font-size:clamp(.73rem,3.55vw,.9rem)}
+  .poster-caption {font-size:.85rem}
 }
 @media(max-width:665px) {
   #poster-dialog {padding:14px}

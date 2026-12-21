@@ -1,6 +1,6 @@
 // Print the level from its records, independently of viewport size and collapsed sections.
 (() => {
-  const width = 1440, margin = 28, rail = 182, startY = 482;
+  const baseWidth = 1440, margin = 28, rail = 182;
   const cellStyle = { height: 96, title: 27, genre: 21, score: 22, gap: 4 };
   const cover = { width: 246, height: 60, gap: 16 };
   const coverSpace = cover.width + cover.gap;
@@ -24,48 +24,40 @@
   }
 
   // Cards are lazy-loaded and may be filtered out. Export from the level snapshot.
-  async function loadCovers(data) {
-    const queue = new Map();
-    for (const group of data.groups) {
-      for (const song of group.songs) {
-        const url = window.POPN_UI.bannerUrl(song.id);
-        if (!url) continue;
-        if (!queue.has(url)) queue.set(url, []);
-        queue.get(url).push(song);
-      }
-    }
-    const pending = queue.entries();
+  async function loadCovers(job) {
+    const { urls, images, controller } = job;
+    const pending = urls.values();
     const active = new Set();
-    let stopped = false;
     function stop() {
-      stopped = true;
       for (const image of active) image.removeAttribute("src");
     }
     async function worker() {
-      while (!stopped) {
+      while (!controller.signal.aborted) {
         const next = pending.next();
         if (next.done) return;
-        const [url, songs] = next.value;
+        const url = next.value;
         const image = new Image();
         active.add(image);
         try {
           image.src = url;
           await image.decode();
-          for (const song of songs) song.banner = image;
+          if (!controller.signal.aborted) images.set(url, image);
         } catch {
           // Keep this cell text-only; the other covers are independent.
         } finally {
           active.delete(image);
+          job.done++;
+          if (coverJob === job && !controller.signal.aborted) coverProgress(job);
         }
       }
     }
-    const timeout = setTimeout(stop, 20000);
-    dialog.addEventListener("close", stop);
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    controller.signal.addEventListener("abort", stop);
     try {
-      await Promise.all(Array.from({length: Math.min(8, queue.size)}, worker));
+      await Promise.all(Array.from({length: Math.min(8, urls.size)}, worker));
     } finally {
       clearTimeout(timeout);
-      dialog.removeEventListener("close", stop);
+      controller.signal.removeEventListener("abort", stop);
     }
   }
 
@@ -88,7 +80,7 @@
     ctx.fill();
   }
 
-  function frame(ctx, y, h, draw) {
+  function frame(ctx, width, y, h, draw) {
     const w = width - margin * 2;
     box(ctx, margin, y + 5, w, h, 26, ink);
     box(ctx, margin, y, w, h, 26, "white");
@@ -103,7 +95,7 @@
     ctx.stroke();
   }
 
-  function text(ctx, value, x, y, size, color = ink, align = "center", max = width, weight = 900) {
+  function text(ctx, value, x, y, size, color = ink, align = "center", max = baseWidth, weight = 900) {
     ctx.font = weight + " " + size + "px " + family;
     ctx.textAlign = align;
     ctx.fillStyle = color;
@@ -123,22 +115,25 @@
     ctx.fill();
   }
 
-  function banner(ctx, { player, level }, mascot) {
+  function banner(ctx, { player, level }, mascot, width) {
+    const extra = width - baseWidth;
     ctx.save();
     box(ctx, 0, 26, width, 190, 0, "#2bc8e8");
     ctx.clip();
     // The rays, rainbow and stars echo the home banner.
     ctx.save();
-    ctx.translate(1120, 118);
+    ctx.translate(1120 + extra, 118);
     ctx.fillStyle = "#ffffff23";
     for (let i = 0; i < 20; i++) {
       ctx.rotate(Math.PI / 10);
-      ctx.fill(new Path2D("M0 0L1500 -115V115Z"));
+      ctx.fill(new Path2D("M0 0L2400 -184V184Z"));
     }
     ctx.restore();
     for (let y = 30; y < 216; y += 15) {
       for (let x = 30; x < 435 - y; x += 15) disc(ctx, x, y, 3.5, "#ffffff55");
     }
+    ctx.save();
+    ctx.translate(extra, 0);
     const rainbow = new Path2D("M775 360C960 142 900 -54 1430 -60");
     ["white", "#ff508a", "#ff943d", "#ffe348", "#66e592", "white"].forEach((color, i) => {
       ctx.save();
@@ -148,10 +143,15 @@
       ctx.stroke(rainbow);
       ctx.restore();
     });
-    for (const [x, y, r] of [[18,224,70],[96,243,61],[814,238,41],[888,250,72],
+    for (const [x, y, r] of [[814,238,41],[888,250,72],
       [937,241,49],[1317,251,62],[1402,236,88]]) disc(ctx, x, y, r, "#fff");
+    ctx.restore();
+    disc(ctx, 18, 224, 70, "#fff");
+    disc(ctx, 96, 243, 61, "#fff");
     const star = new Path2D("M0-28 8-10 28-8 13 6 17 26 0 16-17 26-13 6-28-8-8-10Z");
-    for (const [x, y, size] of [[65,69,.65],[770,64,.8],[1361,61,.78],[222,170,.5]]) {
+    const stars = [[65,69,.65],[770 + extra,64,.8],[1361 + extra,61,.78],[222,170,.5]];
+    if (extra > 300) stars.push([620 + extra / 2, 68, .5]);
+    for (const [x, y, size] of stars) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(x % 2 ? -.25 : .28);
@@ -172,14 +172,14 @@
     text(ctx, "PLAYER ID", 325, 78, 24, "white");
     ctx.textAlign = "left";
     ctx.font = "1000 72px " + family;
-    const size = Math.max(36, Math.min(72, 72 * 576 / ctx.measureText(player).width));
+    const size = Math.max(36, Math.min(72, 72 * (576 + extra) / ctx.measureText(player).width));
     ctx.font = "1000 " + size + "px " + family;
     ctx.lineWidth = size * .15;
     ctx.strokeStyle = ink;
-    ctx.strokeText(player, 245, 146, 576);
+    ctx.strokeText(player, 245, 146, 576 + extra);
     ctx.fillStyle = "white";
-    ctx.fillText(player, 245, 145, 576);
-    ctx.translate(1118, 121);
+    ctx.fillText(player, 245, 145, 576 + extra);
+    ctx.translate(1118 + extra, 121);
     ctx.rotate(-.065);
     ctx.textAlign = "center";
     ctx.font = "108px Titan";
@@ -190,13 +190,13 @@
     ctx.restore();
   }
 
-  function header(ctx, data, art) {
+  function header(ctx, data, art, width) {
     const { stats } = data;
     const { counts } = stats;
     const clearColor = data.level === "46" ? "#8594ab" : data.color;
     const failColor = "#344e73", unplayedColor = "#e2e7f2";
-    frame(ctx, 26, 430, () => {
-      banner(ctx, data, art.mascot);
+    frame(ctx, width, 26, 430, () => {
+      banner(ctx, data, art.mascot, width);
       // FC and P are already included in CLEAR. Leave the unplayed arc empty.
       const angle = count => (count / stats.total * 2 - .5) * Math.PI;
       function arc(from, to, color) {
@@ -217,31 +217,33 @@
         ["FAIL", counts.fail, failColor], ["NO PLAY", counts.blank, unplayedColor],
       ];
       metrics.forEach(([label, value, color], i) => {
-        const x = 321 + 237 * i;
-        if (i) box(ctx, x - 119, 252, 2, 68, 1, "#dce1ef");
+        const step = (width - 255) / metrics.length;
+        const x = 202 + step * (i + .5);
+        if (i) box(ctx, x - step / 2, 252, 2, 68, 1, "#dce1ef");
         text(ctx, label, x + (color ? 13 : 0), 259, 25, muted);
         if (color) disc(ctx, x - ctx.measureText(label).width / 2 - 5, 259, 9, color);
         text(ctx, value, x, 309, 49, ink, "center", 210);
       });
       medals.forEach((id, i) => {
-        const x = 54 + 111 * i;
-        box(ctx, x, 362, 106, 67, 13, medalColors[i + 1]);
-        icon(ctx, art.icons[id], x + 31, 395, 47);
-        text(ctx, stats.medalCounts[id] || 0, x + 78, 397, 29, ink, "center", 46);
+        const step = (width - 108) / medals.length;
+        const x = 54 + step * i;
+        box(ctx, x, 362, step - 5, 67, 13, medalColors[i + 1]);
+        icon(ctx, art.icons[id], x + step * .28, 395, 47);
+        text(ctx, stats.medalCounts[id] || 0, x + step * .70, 397, 29, ink, "center", 46);
       });
     });
   }
 
-  function footer(ctx, y, { logo }) {
+  function footer(ctx, y, { logo }, width) {
     ctx.textAlign = "left";
     ctx.font = "46px Titan";
     ctx.fillStyle = ink;
     ctx.fillText("popn", 40, y);
     ctx.fillStyle = "#ff457c";
     ctx.fillText("_clear", 40 + ctx.measureText("popn").width, y);
-    text(ctx, "定数数据  ·  popn.wiki", 721, y, 26, muted);
-    text(ctx, "Developed by", 1052, y, 23, muted, "right");
-    ctx.drawImage(logo, 1072, y - 22, 326, 326 * logo.naturalHeight / logo.naturalWidth);
+    text(ctx, "定数数据  ·  popn.wiki", width / 2, y, 26, muted);
+    text(ctx, "Developed by", width - 388, y, 23, muted, "right");
+    ctx.drawImage(logo, width - 368, y - 22, 326, 326 * logo.naturalHeight / logo.naturalWidth);
   }
 
   // Keep Latin words together where possible. Very long names grow the row.
@@ -301,33 +303,53 @@
     return { ...song, rows, contentHeight, sideScore: sideScore ? score : "" };
   }
 
-  function layout(ctx, groups) {
+  function layout(ctx, groups, limit, width, headerScale) {
     const sections = [];
-    let y = startY;
-    for (const { major, minor, songs, cleared } of groups) {
+    let y = 482 + Math.round((headerScale - 1) * 430);
+    for (let index = 0; index < groups.length; index++) {
+      const group = groups[index], next = groups[index + 1];
+      const { major } = group;
       let section = sections.at(-1);
       if (section?.major !== major) {
         if (section) y += 22;
-        section = { major, y, bands: [] };
+        section = { major, width, y, bands: [] };
         sections.push(section);
       }
-      const band = { minor, cleared, total: songs.length, y, rows: [] };
-      section.bands.push(band);
-      y += 12;
-      // Balance the last rows, e.g. seven charts occupy 3 + 2 + 2.
-      for (let i = 0; i < songs.length;) {
-        const remaining = songs.length - i;
-        const count = Math.ceil(remaining / Math.ceil(remaining / 3));
-        const columns = count === 3 && songs.slice(i, i + count).some(s => s.banner) ? 2 : count;
-        const w = (width - margin * 2 - rail - 14) / columns - 10;
-        const cells = songs.slice(i, i + columns).map(song => measureCell(ctx, song, w, columns));
-        const h = Math.max(cellStyle.height, ...cells.map(cell => cell.contentHeight + 16));
-        band.rows.push({ cells, y, w, h });
-        y += h + 9;
-        i += columns;
+      // On wide sheets adjacent small groups can share one row, each with its own label.
+      const line = [group];
+      if (next?.major === major && group.songs.length + next.songs.length < limit) {
+        line.push(next);
+        index++;
       }
-      y += 3;
-      band.h = y - band.y;
+      const available = width - margin * 2 - line.length * rail;
+      const total = line.reduce((n, item) => n + item.songs.length, 0);
+      let x = margin;
+      const bands = line.map(({ minor, songs, cleared }) => {
+        const span = available * songs.length / total;
+        const band = { minor, cleared, total: songs.length, x, y, rows: [] };
+        x += rail + span;
+        let top = y + 12;
+        // Balance the last rows while preserving chart order within each group.
+        for (let i = 0; i < songs.length;) {
+          const remaining = songs.length - i;
+          const columns = Math.ceil(remaining / Math.ceil(remaining / limit));
+          const w = (span - 14) / columns - 10;
+          const cells = songs.slice(i, i + columns).map(song => measureCell(ctx, song, w, columns));
+          const h = Math.max(cellStyle.height, ...cells.map(cell => cell.contentHeight + 16));
+          band.rows.push({ cells, y:top, w, h });
+          top += h + 9;
+          i += columns;
+        }
+        band.h = top + 3 - y;
+        return band;
+      });
+      const height = Math.max(...bands.map(band => band.h));
+      for (const band of bands) {
+        if (bands.length > 1) band.rows[0].h = height - 24;
+        band.h = height;
+        section.bands.push(band);
+      }
+      y += height;
       section.h = y - section.y;
     }
     return { sections, height: y + 124 };
@@ -374,31 +396,33 @@
     }
   }
 
-  function sectionRows(ctx, { major, bands, y, h }, icons) {
-    frame(ctx, y, h, () => {
-      box(ctx, margin, y, rail, h, 0, groupColors[major]);
+  function sectionRows(ctx, { major, width, bands, y, h }, icons) {
+    frame(ctx, width, y, h, () => {
       for (const band of bands) {
         const center = band.y + band.h / 2;
-        if (band.y !== y) {
-          box(ctx, margin, band.y - 1, rail, 2, 0, "#ffffffce");
+        box(ctx, band.x, band.y, rail, band.h, 0, groupColors[major]);
+        if (band.y !== y && band.x === margin) {
+          box(ctx, band.x, band.y - 1, rail, 2, 0, "#ffffffce");
           box(ctx, margin + rail, band.y - 1, width - 2 * margin - rail, 2, 0, "#dce1ef");
         }
         const label = band.minor.replace(major, major + " ").trim();
-        text(ctx, label, margin + rail / 2, center - 15, 33, ink, "center", rail - 18);
-        text(ctx, band.cleared + " / " + band.total, margin + rail / 2, center + 22, 24, "#3c4564");
+        text(ctx, label, band.x + rail / 2, center - 15, 33, ink, "center", rail - 18);
+        text(ctx, band.cleared + " / " + band.total, band.x + rail / 2, center + 22, 24, "#3c4564");
         for (const row of band.rows) {
           row.cells.forEach((song, i) => {
-            songCell(ctx, icons, song, margin + rail + 12 + i * (row.w + 10), row.y, row.w, row.h);
+            songCell(ctx, icons, song, band.x + rail + 12 + i * (row.w + 10), row.y, row.w, row.h);
           });
         }
       }
     });
   }
 
-  async function render(data, art) {
+  async function render(data, art, columns, withCovers) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
-    const { sections, height } = layout(ctx, data.groups);
+    const width = withCovers ? baseWidth + (columns - 2) * 660 : columns === 4 ? 1840 : baseWidth;
+    const headerScale = Math.min(1.32, (width - 2 * margin) / (baseWidth - 2 * margin));
+    const { sections, height } = layout(ctx, data.groups, columns, width, headerScale);
     // Leave headroom on mobile browsers with a 16-megapixel canvas limit.
     const mobile = navigator.maxTouchPoints > 0 || matchMedia("(max-width: 768px)").matches;
     const scale = mobile
@@ -417,9 +441,15 @@
     disc(tile.getContext("2d"), 8, 8, 1.8, "#d8dff1");
     ctx.fillStyle = ctx.createPattern(tile, "repeat");
     ctx.fillRect(0, 0, width, height);
-    header(ctx, data, art);
+    ctx.save();
+    ctx.translate(margin, 26);
+    ctx.scale(headerScale, headerScale);
+    ctx.translate(-margin, -26);
+    header(ctx, data, art, (width - 2 * margin) / headerScale + 2 * margin);
+    ctx.restore();
     for (const section of sections) sectionRows(ctx, section, art.icons);
-    footer(ctx, height - 56, art);
+    footer(ctx, height - 56, art, width);
+    showProgress("正在生成 PNG", 96);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     canvas.width = canvas.height = 0;
     if (!blob) throw new Error("PNG encoding failed");
@@ -432,8 +462,54 @@
   const zoom = document.querySelector("#poster-zoom");
   const scroll = dialog.querySelector(".poster-scroll");
   const save = document.querySelector("#poster-save");
+  const loading = document.querySelector("#poster-loading");
   const status = document.querySelector("#poster-status");
-  let snapshot, assets, timer, revision = 0;
+  const count = document.querySelector("#poster-count");
+  const progress = document.querySelector("#poster-progress");
+  const warning = document.querySelector("#poster-warning");
+  const options = dialog.querySelector(".poster-options");
+  const preferenceKey = "popn_clear_poster_options";
+  let snapshot, assets, images, coverJob, timer, revision = 0;
+
+  function showProgress(message, percent, detail = "") {
+    if (status.textContent !== message) status.textContent = message;
+    count.textContent = detail;
+    progress.hidden = false;
+    progress.max = 100;
+    progress.value = percent;
+  }
+
+  function coverProgress({done, total}) {
+    if (total) showProgress("正在加载封面", 88 * done / total, done + " / " + total);
+  }
+
+  function prepareCovers() {
+    if (!coverJob) {
+      const urls = new Set();
+      for (const group of snapshot.groups) {
+        for (const song of group.songs) {
+          const url = window.POPN_UI.bannerUrl(song.id);
+          if (url && !images.has(url)) urls.add(url);
+        }
+      }
+      coverJob = { urls, images, controller:new AbortController(), done:images.size, total:images.size + urls.size };
+      coverJob.ready = loadCovers(coverJob);
+    }
+    coverProgress(coverJob);
+    return coverJob.ready;
+  }
+
+  function stopCovers() {
+    coverJob?.controller.abort();
+    coverJob = null;
+  }
+
+  function settings() {
+    return {
+      withCovers: options.querySelector('[name="poster-art"]:checked').value === "on",
+      columns: Number(options.querySelector('[name="poster-columns"]:checked').value),
+    };
+  }
 
   zoom.addEventListener("click", event => {
     const rect = preview.getBoundingClientRect();
@@ -454,26 +530,63 @@
     preview.removeAttribute("src");
     zoom.hidden = true;
     zoom.setAttribute("aria-pressed", "false");
+    warning.hidden = true;
+    scroll.scrollTo(0, 0);
   }
 
-  function refresh(delay = 0) {
+  function refresh(delay = 0, retry = false) {
     reset();
     const current = revision;
-    status.textContent = "正在生成点灯表…";
-    status.hidden = false;
+    const { withCovers, columns } = settings();
+    if (!withCovers) stopCovers();
+    loading.hidden = false;
+    if (coverJob?.total) coverProgress(coverJob);
+    else showProgress("正在准备点灯表", 0);
     timer = setTimeout(async () => {
       try {
-        assets ??= Promise.all([artwork(snapshot.level, snapshot.color), loadCovers(snapshot)]);
-        const [art] = await assets;
+        if (retry && withCovers) {
+          await window.POPN_UI.loadBanners(snapshot.level);
+          if (revision !== current) return;
+        }
+        assets ??= artwork(snapshot.level, snapshot.color);
+        const [art] = await Promise.all([assets, withCovers && prepareCovers()]);
         if (revision !== current) return;
-        const blob = await render({ ...snapshot, player: name.value.trim() || "本地玩家" }, art);
+        const data = { ...snapshot, player: name.value.trim() || "本地玩家" };
+        let missing = 0;
+        if (withCovers) {
+          data.groups = snapshot.groups.map(group => ({
+            ...group, songs: group.songs.map(song => {
+              const banner = images.get(window.POPN_UI.bannerUrl(song.id));
+              if (!banner) missing++;
+              return { ...song, banner };
+            }),
+          }));
+        }
+        showProgress("正在绘制点灯表", withCovers ? 90 : 20);
+        // Give the browser a chance to paint the progress before drawing the sheet.
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+        if (revision !== current) return;
+        const blob = await render(data, art, columns, withCovers && images.size > 0);
         if (revision !== current) return;
         preview.src = save.href = URL.createObjectURL(blob);
-        status.hidden = true;
+        await preview.decode();
+        if (revision !== current) return;
+        zoom.style.setProperty("--poster-zoom-width", Math.max(1920, preview.naturalWidth) + "px");
+        progress.value = 100;
+        loading.hidden = true;
         zoom.hidden = false;
+        if (missing) {
+          warning.querySelector("span").textContent = missing + " 首暂缺封面，已保留文字。";
+          warning.hidden = false;
+        }
       } catch (error) {
         if (revision !== current) return;
         console.error(error);
+        stopCovers();
+        assets = null;
+        reset();
+        count.textContent = "";
+        progress.hidden = true;
         status.textContent = "无法生成点灯表，请刷新页面后重试。";
       }
     }, delay);
@@ -481,6 +594,14 @@
 
   function open(data) {
     snapshot = data;
+    images = new Map();
+    let pref;
+    try { pref = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
+    const auto = innerWidth <= 768 ? 2 : innerWidth < 1200 ? 3 : 4;
+    const columns = [2,3,4].includes(pref?.columns) ? pref.columns : auto;
+    options.querySelector('[name="poster-columns"][value="' + columns + '"]').checked = true;
+    options.querySelector('[name="poster-art"][value="' + (pref?.withCovers === false ? "off" : "on") + '"]').checked = true;
+    dialog.querySelector(".poster-mascot").innerHTML = window.POPN_UI.pop(data.color, Number(data.level) - 46);
     name.value = data.player;
     save.download = "popn_clear-Lv" + data.level + ".png";
     document.querySelector("#poster-title").textContent = "Lv." + data.level + " 点灯表";
@@ -490,11 +611,20 @@
     dialog.showModal();
   }
 
+  options.addEventListener("change", () => {
+    try { localStorage.setItem(preferenceKey, JSON.stringify(settings())); } catch {}
+    refresh();
+  });
+  warning.querySelector("button").addEventListener("click", () => {
+    stopCovers();
+    refresh(0, true);
+  });
   name.addEventListener("input", () => refresh(300));
   dialog.querySelector(".modal-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
     reset();
-    snapshot = assets = null;
+    stopCovers();
+    snapshot = assets = images = null;
     name.value = "";
   });
   window.POPN_POSTER = { open };

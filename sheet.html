@@ -7,7 +7,7 @@
     <link rel="icon" href="./icon/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
     <link rel="stylesheet" href="./styles.css?v=20261219-1" />
-    <link rel="stylesheet" href="./sheet.css?v=20261221-3" />
+    <link rel="stylesheet" href="./sheet.css?v=20261221-4" />
     <link rel="stylesheet" href="./song-comments.css?v=20261219-2" />
   </head>
   <body class="sheet-page">
@@ -181,10 +181,35 @@
 
     <dialog id="poster-dialog" class="modal-panel" aria-labelledby="poster-title">
       <button type="button" class="modal-close" aria-label="关闭点灯表预览" autofocus>×</button>
-      <h2 id="poster-title">点灯表预览</h2>
-      <p class="poster-hint">本级全部曲目 · 点图缩放，长按保存</p>
+      <div class="poster-toolbar">
+        <div>
+          <h2 id="poster-title">点灯表预览</h2>
+          <p class="poster-hint">本级全部曲目 · 点图缩放，长按保存</p>
+        </div>
+        <div class="poster-options">
+          <div class="poster-switch" role="radiogroup" aria-label="乐曲封面">
+            <label><input type="radio" name="poster-art" value="on" checked><span>带封面</span></label>
+            <label><input type="radio" name="poster-art" value="off"><span>不带封面</span></label>
+          </div>
+          <div class="poster-switch" role="radiogroup" aria-label="每行最多显示的曲目数">
+            <label><input type="radio" name="poster-columns" value="2"><span>2 列</span></label>
+            <label><input type="radio" name="poster-columns" value="3"><span>3 列</span></label>
+            <label><input type="radio" name="poster-columns" value="4"><span>4 列</span></label>
+          </div>
+        </div>
+      </div>
+      <p id="poster-warning" hidden><span></span> <button type="button">重新加载</button></p>
       <div class="poster-scroll">
-        <p id="poster-status" role="status"></p>
+        <div id="poster-loading">
+          <div class="poster-progress">
+            <div class="poster-mascot" aria-hidden="true"></div>
+            <div class="poster-caption">
+              <span id="poster-status" role="status"></span>
+              <span id="poster-count"></span>
+            </div>
+            <progress id="poster-progress" aria-labelledby="poster-status"></progress>
+          </div>
+        </div>
         <button id="poster-zoom" type="button" aria-label="放大预览" aria-describedby="poster-image" aria-pressed="false" hidden>
           <img id="poster-image" alt="" />
         </button>
@@ -286,7 +311,7 @@
     <script src="./ui.js?v=20261221-1"></script>
     <script src="./lamps.js?v=20261219-3"></script>
     <script src="./song-comments.js?v=20261221-1"></script>
-    <script src="./lamp-poster.js?v=20261221-1"></script>
+    <script src="./lamp-poster.js?v=20261221-2"></script>
     <script src="./app.js?v=20261221-2"></script>
   </body>
 </html>
