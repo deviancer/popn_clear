@@ -12,6 +12,29 @@
     return node;
   }
 
+  async function readCounts(client, level) {
+    if (client.songCommentCounts) {
+      const { data, error } = await client.songCommentCounts(level);
+      if (error) throw error;
+      return new Map(data.map(row => [row.song_id, row.count]));
+    }
+
+    // The static site uses the existing public Supabase table. Page through
+    // identifiers only, so neither comment text nor profiles are downloaded.
+    const counts = new Map();
+    let before;
+    for (;;) {
+      let query = client.from("song_comments").select("id,song_id", { count: "exact" })
+        .like("song_id", `popn-v2:${level}:%`).order("id", { ascending: false }).limit(1000);
+      if (before) query = query.lt("id", before);
+      const { data, count, error } = await query;
+      if (error) throw error;
+      for (const { song_id } of data) counts.set(song_id, (counts.get(song_id) || 0) + 1);
+      if (!data.length || data.length >= count) return counts;
+      before = data.at(-1).id;
+    }
+  }
+
   // Cache only translations of public Wiki text. Match the original as well as the
   // ID to invalidate an edited comment. Storage may be unavailable in private tabs.
   async function translateWiki(slug, comments, allowNetwork) {
@@ -56,6 +79,40 @@
     const link = find("#wiki-source");
     let catalog, song, resumeSong, source, page, cursors, wikiPage;
     let generation = 0, chinese = false, writing = false, userId = "";
+    let counts = new Map();
+
+    function updateBadge(button, songId) {
+      const count = counts.get(songId);
+      if (count) {
+        button.dataset.count = count > 9 ? "9+" : String(count);
+        button.title = (count > 9 ? "至少 10" : count) + " 条站内评论";
+        button.setAttribute("aria-description", button.title);
+      } else {
+        delete button.dataset.count;
+        button.title = "歌曲评论";
+        button.removeAttribute("aria-description");
+      }
+    }
+    async function loadCounts(level) {
+      const pending = new Map();
+      counts = pending;
+      const client = getApiClient();
+      if (!client) return;
+      let result;
+      try { result = await readCounts(client, level); }
+      catch { return; } // Individual discussions can still refresh their badges.
+      if (pending !== counts) return;
+      // A discussion opened during the request may already have fresher data.
+      for (const [id, count] of result) if (!counts.has(id)) counts.set(id, count);
+      for (const card of document.querySelectorAll("#song-list .song-card")) {
+        if (counts.has(card.dataset.songId)) updateBadge(card.querySelector(".comment-toggle"), card.dataset.songId);
+      }
+    }
+    function setCount(id, count) {
+      counts.set(id, count);
+      const button = document.querySelector(`#song-list [data-song-id="${CSS.escape(id)}"] .comment-toggle`);
+      if (button) updateBadge(button, id);
+    }
 
     function updateForm() {
       find("#comments-length").textContent = input.value.length + " / 500";
@@ -135,6 +192,8 @@
         page--;
         return load();
       }
+      // A full page already reaches 9+. Include earlier pages when paging or deleting.
+      setCount(song.id, page * PAGE_SIZE + data.length);
       const next = data.length > PAGE_SIZE;
       if (next) cursors[page + 1] = data[PAGE_SIZE - 1].id;
       status.textContent = data.length ? "" : "还没有站内评论，来分享第一条谱面心得吧。";
@@ -215,6 +274,8 @@
         const result = await (id ? table.delete().eq("id", id).eq("user_id", author) :
           table.insert({ song_id: target, user_id: author, content }));
         if (result.error) throw result.error;
+        // Also update if the dialog closed or switched to Wiki during the write.
+        setCount(target, Math.max(0, (counts.get(target) || 0) + (id ? -1 : 1)));
         if (song.id !== target || author !== userId) return;
         if (!id) {
           input.value = "";
@@ -275,7 +336,7 @@
     find("#comments-next").onclick = () => { page++; load(); };
     form.onsubmit = event => { event.preventDefault(); write(); };
     input.oninput = updateForm;
-    return { open, syncUser, resume() {
+    return { open, syncUser, loadCounts, updateBadge, resume() {
       if (!resumeSong) return;
       open(resumeSong);
       resumeSong = null;

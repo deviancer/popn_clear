@@ -1302,6 +1302,7 @@ function renderCard(song) {
   const comment = find(".comment-toggle");
   comment.innerHTML = window.POPN_UI.icon("room");
   comment.setAttribute("aria-label", "歌曲评论 " + song.title);
+  songComments.updateBadge(comment, song.id);
   comment.addEventListener("click", () => songComments.open(song));
   fillOptions(clear, CLEAR_OPTIONS);
   fillOptions(rank, SCORE_RANKS);
@@ -1514,6 +1515,7 @@ async function loadLevel(level) {
   catch (error) { console.warn("无法保存上次浏览的难度", error); }
   songs = songsByLevel[level];
   posterOpen.disabled = !songs.length;
+  songComments.loadCounts(level);
   loadState(level);
   renderGroups();
   renderSongs();
