@@ -531,9 +531,11 @@
           }));
         }
         if (ascending !== snapshot.ascending) {
-          data.groups = [...data.groups].reverse().map(group => ({
+          const rated = data.groups.filter(group => group.major !== "未定");
+          const unrated = data.groups.filter(group => group.major === "未定");
+          data.groups = rated.reverse().map(group => ({
             ...group, songs: [...group.songs].reverse(),
-          }));
+          })).concat(unrated);
         }
         showProgress("正在绘制点灯表", withCovers ? 90 : 20);
         // Give the browser a chance to paint the progress before drawing the sheet.

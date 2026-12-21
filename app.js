@@ -1,7 +1,7 @@
 const iconPath = (name) => `./icon/${name}.png`;
 
 const AVAILABLE_LEVELS = ["46", "47", "48", "49", "50"];
-const MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格", "未定"];
+const MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格"];
 
 // Release order and labels from the official music list. Keep the original codes for record IDs.
 const VERSION_NAMES = new Map([
@@ -854,9 +854,11 @@ function formatSignedDecimal(value, forceNegative = false) {
 }
 
 function orderedMajors() {
-  const present = [...new Set(songs.map((song) => song.major))];
-  const ordered = MAJOR_ORDER.filter((major) => present.includes(major));
-  return ascendingByField.difficulty ? ordered : ordered.reverse();
+  const present = new Set(songs.map((song) => song.major));
+  const ordered = MAJOR_ORDER.filter((major) => present.has(major));
+  if (!ascendingByField.difficulty) ordered.reverse();
+  if (present.has("未定")) ordered.push("未定");
+  return ordered;
 }
 
 function orderedMinors(major) {
@@ -1457,7 +1459,7 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
 
 function orderedMinorSongs(major, minor) {
   const group = songsForFilter({ type: "sub", major, minor });
-  return ascendingByField.difficulty ? group : group.reverse();
+  return ascendingByField.difficulty || major === "未定" ? group : group.reverse();
 }
 
 function posterData() {
