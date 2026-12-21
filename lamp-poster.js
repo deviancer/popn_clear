@@ -1,7 +1,8 @@
 // Print the level from its records, independently of viewport size and collapsed sections.
 (() => {
   const baseWidth = 1440, margin = 28, rail = 182;
-  const cellStyle = { height: 96, title: 27, genre: 21, score: 22, gap: 4 };
+  const inset = 12, columnGap = 10, rowGap = 9;
+  const cellStyle = { height: 96, title: 27, genre: 21, gap: 4 };
   const cover = { width: 246, height: 60, gap: 16 };
   const coverSpace = cover.width + cover.gap;
   const ink = "#232342", muted = "#5b607e";
@@ -11,7 +12,7 @@
     "強": "#ffc0cb", "詐称": "#ffce9a", "別格": "#d9c7ff", "未定": "#e2e6f1",
   };
   const medalColors = [
-    "#e6eaf3", "#d7e8fa", "#d7e8fa", "#d7e8fa", "#cdf4e3", "#ffeac1",
+    "#e6eaf3", "#b2d1f5", "#b2d1f5", "#b2d1f5", "#cdf4e3", "#ffeac1",
     "#ffe2d1", "#ffe2d1", "#ffe2d1", "#e4e5fd", "#e4e5fd", "#e4e5fd", "#fff09e",
   ];
   const medals = Array.from({ length: 12 }, (_, i) => "c_" + (i + 1));
@@ -270,13 +271,9 @@
 
   function measureCell(ctx, song, w, columns) {
     const { gap } = cellStyle;
-    const scoreSize = song.banner ? 20 : cellStyle.score;
     const largeText = columns < 3 && !song.banner;
     const titleSize = cellStyle.title + (largeText ? 3 : 0);
     const genreSize = cellStyle.genre + (largeText ? 1 : 0);
-    const score = [song.rank, song.score].filter(v => v || v === 0).join("  ");
-    ctx.font = "900 " + scoreSize + "px " + family;
-    const scoreWidth = Math.min(ctx.measureText(score).width, 160);
     const available = w - 96 - (song.banner ? coverSpace : 0);
     const rows = [];
     function addLines(value, size, color, weight) {
@@ -286,70 +283,40 @@
         const measured = ctx.measureText(line).width;
         // Slightly reduce unusually long unbreakable words before fitting the line.
         const fitted = Math.max(size - 3, Math.min(size, Math.floor(size * available * 1.1 / measured)));
-        rows.push({ line, size: fitted, color, weight, width: measured * fitted / size });
+        rows.push({ line, size: fitted, color, weight });
       }
     }
     // The genre already includes the chart type, e.g. (H) or (EX).
     addLines(song.genre, genreSize, muted, 800);
     addLines(song.title, titleSize, song.clear ? ink : muted, 900);
-    const fitsScore = row => !song.banner && row && row.width + scoreWidth + 16 <= available;
-    const sideScore = score && rows.every(fitsScore);
-    if (score && !sideScore) {
-      const inline = [rows[0], rows.at(-1)].find(fitsScore);
-      if (inline) inline.score = score;
-      else addLines(score, scoreSize, muted, 900);
-    }
     const contentHeight = rows.reduce((sum, row) => sum + row.size + gap, 0);
-    return { ...song, rows, contentHeight, sideScore: sideScore ? score : "" };
+    return { ...song, rows, contentHeight };
   }
 
-  function layout(ctx, groups, limit, width, headerScale) {
+  function layout(ctx, groups, columns, width, headerScale) {
     const sections = [];
+    // Keep the same column boundaries across all difficulty groups, including partial rows.
+    const w = (width - 2 * margin - rail - 2 * inset - (columns - 1) * columnGap) / columns;
     let y = 482 + Math.round((headerScale - 1) * 430);
-    for (let index = 0; index < groups.length; index++) {
-      const group = groups[index], next = groups[index + 1];
-      const { major } = group;
+    for (const { major, minor, songs, cleared } of groups) {
       let section = sections.at(-1);
       if (section?.major !== major) {
         if (section) y += 22;
-        section = { major, width, y, bands: [] };
+        section = { major, width, cellWidth: w, y, bands: [] };
         sections.push(section);
       }
-      // On wide sheets adjacent small groups can share one row, each with its own label.
-      const line = [group];
-      if (next?.major === major && group.songs.length + next.songs.length < limit) {
-        line.push(next);
-        index++;
+      const band = { minor, cleared, total: songs.length, y, rows: [] };
+      section.bands.push(band);
+      y += inset;
+      for (let i = 0; i < songs.length; i += columns) {
+        if (i) y += rowGap;
+        const cells = songs.slice(i, i + columns).map(song => measureCell(ctx, song, w, columns));
+        const h = Math.max(cellStyle.height, ...cells.map(cell => cell.contentHeight + 16));
+        band.rows.push({ cells, y, h });
+        y += h;
       }
-      const available = width - margin * 2 - line.length * rail;
-      const total = line.reduce((n, item) => n + item.songs.length, 0);
-      let x = margin;
-      const bands = line.map(({ minor, songs, cleared }) => {
-        const span = available * songs.length / total;
-        const band = { minor, cleared, total: songs.length, x, y, rows: [] };
-        x += rail + span;
-        let top = y + 12;
-        // Balance the last rows while preserving chart order within each group.
-        for (let i = 0; i < songs.length;) {
-          const remaining = songs.length - i;
-          const columns = Math.ceil(remaining / Math.ceil(remaining / limit));
-          const w = (span - 14) / columns - 10;
-          const cells = songs.slice(i, i + columns).map(song => measureCell(ctx, song, w, columns));
-          const h = Math.max(cellStyle.height, ...cells.map(cell => cell.contentHeight + 16));
-          band.rows.push({ cells, y:top, w, h });
-          top += h + 9;
-          i += columns;
-        }
-        band.h = top + 3 - y;
-        return band;
-      });
-      const height = Math.max(...bands.map(band => band.h));
-      for (const band of bands) {
-        if (bands.length > 1) band.rows[0].h = height - 24;
-        band.h = height;
-        section.bands.push(band);
-      }
-      y += height;
+      y += inset;
+      band.h = y - band.y;
       section.h = y - section.y;
     }
     return { sections, height: y + 124 };
@@ -386,31 +353,31 @@
       w -= coverSpace;
     }
     let top = center - song.contentHeight / 2;
-    if (song.sideScore) text(ctx, song.sideScore, x + w - 16, center, cellStyle.score, muted, "right", 160);
     for (const row of song.rows) {
       const lineHeight = row.size + cellStyle.gap;
       const cy = top + lineHeight / 2;
       text(ctx, row.line, x + 80, cy, row.size, row.color, "left", w - 96, row.weight);
-      if (row.score) text(ctx, row.score, x + w - 16, cy, cellStyle.score, muted, "right", 160);
       top += lineHeight;
     }
   }
 
-  function sectionRows(ctx, { major, width, bands, y, h }, icons) {
+  function sectionRows(ctx, { major, width, cellWidth, bands, y, h }, icons) {
     frame(ctx, width, y, h, () => {
+      box(ctx, margin, y, rail, h, 0, groupColors[major]);
+      const labelX = margin + rail / 2;
       for (const band of bands) {
         const center = band.y + band.h / 2;
-        box(ctx, band.x, band.y, rail, band.h, 0, groupColors[major]);
-        if (band.y !== y && band.x === margin) {
-          box(ctx, band.x, band.y - 1, rail, 2, 0, "#ffffffce");
+        if (band.y !== y) {
+          box(ctx, margin, band.y - 1, rail, 2, 0, "#ffffffce");
           box(ctx, margin + rail, band.y - 1, width - 2 * margin - rail, 2, 0, "#dce1ef");
         }
         const label = band.minor.replace(major, major + " ").trim();
-        text(ctx, label, band.x + rail / 2, center - 15, 33, ink, "center", rail - 18);
-        text(ctx, band.cleared + " / " + band.total, band.x + rail / 2, center + 22, 24, "#3c4564");
+        text(ctx, label, labelX, center - 15, 33, ink, "center", rail - 18);
+        text(ctx, band.cleared + " / " + band.total, labelX, center + 22, 24, "#3c4564");
         for (const row of band.rows) {
           row.cells.forEach((song, i) => {
-            songCell(ctx, icons, song, band.x + rail + 12 + i * (row.w + 10), row.y, row.w, row.h);
+            const x = margin + rail + inset + i * (cellWidth + columnGap);
+            songCell(ctx, icons, song, x, row.y, cellWidth, row.h);
           });
         }
       }

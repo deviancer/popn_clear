@@ -1406,8 +1406,7 @@ function posterData() {
       major, minor, cleared: groupSummary(group).cleared,
       songs: group.map(song => {
         const record = window.POPN_RECORDS.comparableRecord(recordForSong(state, song));
-        const rank = SCORE_RANKS.find(item => item.value && item.value === record.scoreRank);
-        return { id: song.id, title: song.title, genre: song.genre, clear: record.clear, medal: record.medal, score: record.score, rank: rank?.label };
+        return { id: song.id, title: song.title, genre: song.genre, clear: record.clear, medal: record.medal };
       }),
     };
   }));
