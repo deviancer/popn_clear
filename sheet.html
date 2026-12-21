@@ -6,8 +6,8 @@
     <title>popn_clear - 难度表</title>
     <link rel="icon" href="./icon/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="./icon/apple-touch-icon.png">
-    <link rel="stylesheet" href="./styles.css?v=20261219-1" />
-    <link rel="stylesheet" href="./sheet.css?v=20261221-4" />
+    <link rel="stylesheet" href="./styles.css?v=20261221-5" />
+    <link rel="stylesheet" href="./sheet.css?v=20261221-5" />
     <link rel="stylesheet" href="./song-comments.css?v=20261219-2" />
   </head>
   <body class="sheet-page">
@@ -43,7 +43,6 @@
             <button id="poster-open" type="button" data-icon="download" aria-haspopup="dialog" aria-controls="poster-dialog" disabled>生成点灯表</button>
             <span>难度分组</span>
             <button id="group-toggle" aria-expanded="false" aria-controls="group-list" data-icon="layers">全部分组</button>
-            <button class="sort-button" id="sort-toggle" aria-pressed="false">排序 <strong id="sort-label">↑</strong></button>
           </div>
           <nav class="group-list" id="group-list" aria-label="按难度筛选"></nav>
         </aside>
@@ -55,8 +54,11 @@
             </div>
             <div class="toolbar-actions">
               <label class="search-box" data-icon="search">
-                <input id="search" type="search" aria-label="搜索曲名或曲风" placeholder="搜索曲名 / 曲风" />
+                <input id="search" type="search" aria-label="搜索曲名、曲风或 BPM" placeholder="曲名 / 曲风 / BPM" />
               </label>
+              <select id="version-filter" aria-label="按版本筛选">
+                <option value="all">全部版本</option>
+              </select>
               <select id="lamp-filter" aria-label="按点灯状态筛选">
                 <option value="all">全部状态</option>
                 <option value="pending">待通关</option>
@@ -66,6 +68,14 @@
                 <option value="fc">全连</option>
                 <option value="perfect">Perfect</option>
               </select>
+              <div class="song-sort">
+                <select id="sort-by" aria-label="排序方式">
+                  <option value="difficulty">按难度</option>
+                  <option value="bpm">按 BPM</option>
+                  <option value="version">按版本</option>
+                </select>
+                <button type="button" class="sort-button" id="sort-toggle" aria-label="倒序排列" aria-pressed="false"><strong id="sort-label">↑</strong></button>
+              </div>
               <button class="batch-toggle" id="batch-toggle" aria-pressed="false" aria-controls="batch-panel" data-icon="check"><strong>批量编辑</strong></button>
             </div>
           </div>
@@ -134,6 +144,7 @@
               <span class="song-heading">
                 <span class="genre"></span>
                 <strong class="title"></strong>
+                <span class="song-version"></span>
               </span>
             </span>
           </button>
@@ -184,9 +195,13 @@
       <div class="poster-toolbar">
         <div>
           <h2 id="poster-title">点灯表预览</h2>
-          <p class="poster-hint">本级全部曲目 · 点图缩放，长按保存</p>
+          <p class="poster-hint">本级全部曲目按难度排列 · 点图缩放，长按保存</p>
         </div>
         <div class="poster-options">
+          <div class="poster-switch" role="radiogroup" aria-label="点灯图难度顺序">
+            <label><input type="radio" name="poster-order" value="asc" checked><span>正序</span></label>
+            <label><input type="radio" name="poster-order" value="desc"><span>倒序</span></label>
+          </div>
           <div class="poster-switch" role="radiogroup" aria-label="乐曲封面">
             <label><input type="radio" name="poster-art" value="on" checked><span>带封面</span></label>
             <label><input type="radio" name="poster-art" value="off"><span>不带封面</span></label>
@@ -308,10 +323,10 @@
     <script src="./supabase-config.js?v=20261219-1"></script>
     <!-- /cloud-client -->
     <script src="./record-identity.js?v=20261219-1"></script>
-    <script src="./ui.js?v=20261221-1"></script>
+    <script src="./ui.js?v=20261221-5"></script>
     <script src="./lamps.js?v=20261219-3"></script>
     <script src="./song-comments.js?v=20261221-1"></script>
-    <script src="./lamp-poster.js?v=20261221-3"></script>
-    <script src="./app.js?v=20261221-3"></script>
+    <script src="./lamp-poster.js?v=20261221-5"></script>
+    <script src="./app.js?v=20261221-5"></script>
   </body>
 </html>

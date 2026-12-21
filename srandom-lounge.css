@@ -98,6 +98,7 @@
 }
 
 .sran-player-detail .detail-meter span {
+  border-radius: inherit;
   background: linear-gradient(90deg, #8edacb, var(--sran-room-mint), #9162d7);
 }
 
@@ -135,8 +136,8 @@
 
 .sran-detail-table-tabs button.active {
   border-color: var(--sran-room-ink);
-  background: var(--sran-room-ink);
-  color: #fff;
+  background: color-mix(in srgb, var(--level) 80%, white);
+  color: var(--sran-room-ink);
 }
 
 .sran-detail-list {

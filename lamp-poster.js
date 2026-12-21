@@ -505,6 +505,7 @@
     reset();
     const current = revision;
     const { withCovers, columns } = settings();
+    const ascending = options.querySelector('[name="poster-order"]:checked').value === "asc";
     if (!withCovers) stopCovers();
     loading.hidden = false;
     if (coverJob?.total) coverProgress(coverJob);
@@ -527,6 +528,11 @@
               if (!banner) missing++;
               return { ...song, banner };
             }),
+          }));
+        }
+        if (ascending !== snapshot.ascending) {
+          data.groups = [...data.groups].reverse().map(group => ({
+            ...group, songs: [...group.songs].reverse(),
           }));
         }
         showProgress("正在绘制点灯表", withCovers ? 90 : 20);
@@ -566,6 +572,7 @@
     try { pref = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
     const auto = innerWidth <= 768 ? 2 : innerWidth < 1200 ? 3 : 4;
     const columns = [2,3,4].includes(pref?.columns) ? pref.columns : auto;
+    options.querySelector('[name="poster-order"][value="' + (data.ascending ? "asc" : "desc") + '"]').checked = true;
     options.querySelector('[name="poster-columns"][value="' + columns + '"]').checked = true;
     options.querySelector('[name="poster-art"][value="' + (pref?.withCovers === false ? "off" : "on") + '"]').checked = true;
     dialog.querySelector(".poster-mascot").innerHTML = window.POPN_UI.pop(data.color, Number(data.level) - 46);

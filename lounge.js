@@ -1,5 +1,4 @@
 const LOUNGE_LEVELS = ["46", "47", "48", "49", "50"];
-const LOUNGE_MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格", "未定"];
 const DETAIL_KIND_ORDER = {
   perfect: 0,
   fc: 1,
@@ -7,7 +6,7 @@ const DETAIL_KIND_ORDER = {
   fail: 3,
   blank: 4,
 };
-const DETAIL_DIFFICULTY_ORDER = ["詐称", "強", "中", "弱", "逆詐称", "入門", "別格", "未定"];
+const DETAIL_DEFAULT_MEDALS = { perfect: 12, fc: 9, clear: 6, fail: 3, blank: 0 };
 const DETAIL_KIND_LABELS = {
   fail: "fail",
   clear: "clear",
@@ -362,7 +361,7 @@ function parseSongCatalog(text, level) {
         time: (time || "").trim(),
         notes: Number((notesRaw || "").replace(/[^\d]/g, "")) || 0,
         difficulty,
-        group: parseDifficultyMajor(difficulty),
+        rating: Number(difficulty.match(/[+-]\d+(?:\.\d+)?/)?.[0] ?? -Infinity),
       };
     });
 
@@ -374,11 +373,6 @@ function parseSongCatalog(text, level) {
 
 function cleanBracket(value = "") {
   return value.trim().replace(/^\[/, "").replace(/\]$/, "");
-}
-
-function parseDifficultyMajor(difficulty) {
-  const trimmed = difficulty.trim();
-  return LOUNGE_MAJOR_ORDER.find((name) => trimmed.startsWith(name)) || "未定";
 }
 
 async function loadSongCatalog(level) {
@@ -400,28 +394,14 @@ function recordKind(record) {
   return "clear";
 }
 
-function detailDifficultyRank(group) {
-  const rank = DETAIL_DIFFICULTY_ORDER.indexOf(group);
-  return rank === -1 ? DETAIL_DIFFICULTY_ORDER.length : rank;
+function compareDetailDifficulty(a, b) {
+  return b.song.rating - a.song.rating || a.song.sourceIndex - b.song.sourceIndex;
 }
 
-function compareDetailSongs(records) {
-  return (a, b) => {
-    const recordA = { ...loungeRecordForSong(records, a) };
-    const recordB = { ...loungeRecordForSong(records, b) };
-    normalizeRecord(recordA);
-    normalizeRecord(recordB);
-
-    const kindRank =
-      (DETAIL_KIND_ORDER[recordKind(recordA)] ?? DETAIL_KIND_ORDER.blank) -
-      (DETAIL_KIND_ORDER[recordKind(recordB)] ?? DETAIL_KIND_ORDER.blank);
-    if (kindRank) return kindRank;
-
-    const groupRank = detailDifficultyRank(a.group) - detailDifficultyRank(b.group);
-    if (groupRank) return groupRank;
-
-    return (b.notes || 0) - (a.notes || 0) || a.title.localeCompare(b.title, "ja");
-  };
+function compareDetailLamps(a, b) {
+  return DETAIL_KIND_ORDER[a.kind] - DETAIL_KIND_ORDER[b.kind]
+    || b.medalRank - a.medalRank
+    || compareDetailDifficulty(a, b);
 }
 
 function buildLevelPayload(level, songCatalog, sourceRecords = loadLocalState(level)) {
@@ -883,16 +863,6 @@ function rateClass(rate) {
   return "low";
 }
 
-function detailCounts(records, songCatalog) {
-  const counts = { fail: 0, clear: 0, fc: 0, perfect: 0, blank: 0 };
-  songCatalog.forEach((song) => {
-    const record = loungeRecordForSong(records, song);
-    normalizeRecord(record);
-    counts[recordKind(record)] += 1;
-  });
-  return counts;
-}
-
 function renderPlayerDetailEmpty(message = "点击排行榜里的玩家，可以查看这个 Lv 的详细攻略情况。") {
   if (!playerDetailPanel) return;
   playerDetailPanel.replaceChildren();
@@ -923,6 +893,7 @@ function renderPlayerDetailLoading(row) {
 
 function appendDetailMetric(parent, label, value) {
   const item = document.createElement("div");
+  item.className = `detail-${label}`;
   const strong = document.createElement("strong");
   const span = document.createElement("span");
   strong.textContent = value;
@@ -931,10 +902,7 @@ function appendDetailMetric(parent, label, value) {
   parent.append(item);
 }
 
-function createDetailSongRow(song, record) {
-  const normalized = { ...(record || {}) };
-  normalizeRecord(normalized);
-  const kind = recordKind(normalized);
+function createDetailSongRow({ song, record, kind }) {
   const row = document.createElement("article");
   row.className = `detail-song detail-${kind}`;
 
@@ -952,21 +920,21 @@ function createDetailSongRow(song, record) {
 
   const extras = document.createElement("div");
   extras.className = "detail-song-extras";
-  if (normalized.medal) {
+  if (record.medal) {
     const medal = document.createElement("img");
-    medal.src = `./icon/${normalized.medal}.png`;
-    medal.alt = normalized.medal;
+    medal.src = `./icon/${record.medal}.png`;
+    medal.alt = record.medal;
     extras.append(medal);
   }
-  if (normalized.score) {
+  if (record.score) {
     const score = document.createElement("span");
-    score.textContent = normalized.score;
+    score.textContent = record.score;
     extras.append(score);
   }
-  if (normalized.scoreRank) {
+  if (record.scoreRank) {
     const rank = document.createElement("img");
-    rank.src = `./icon/${normalized.scoreRank === "s_7_failed" ? "s_7" : normalized.scoreRank}.png`;
-    rank.alt = normalized.scoreRank;
+    rank.src = `./icon/${record.scoreRank === "s_7_failed" ? "s_7" : record.scoreRank}.png`;
+    rank.alt = record.scoreRank;
     extras.append(rank);
   }
 
@@ -976,9 +944,16 @@ function createDetailSongRow(song, record) {
 
 function renderPlayerDetail(row, records, songCatalog) {
   if (!playerDetailPanel) return;
-  const counts = detailCounts(records, songCatalog);
+  const counts = { clear: 0, fc: 0, perfect: 0, fail: 0, blank: 0 };
+  const entries = songCatalog.map((song) => {
+    const record = { ...loungeRecordForSong(records, song) };
+    normalizeRecord(record);
+    const kind = recordKind(record);
+    counts[kind] += 1;
+    const medalRank = Number(/^c_(\d+)$/.exec(record.medal)?.[1]) || DETAIL_DEFAULT_MEDALS[kind];
+    return { song, record, kind, medalRank };
+  });
   const cleared = counts.clear + counts.fc + counts.perfect;
-  const clearRate = songCatalog.length ? (cleared / songCatalog.length) * 100 : 0;
 
   playerDetailPanel.replaceChildren();
 
@@ -993,26 +968,51 @@ function renderPlayerDetail(row, records, songCatalog) {
 
   const summary = document.createElement("div");
   summary.className = "detail-summary";
+  const totals = document.createElement("div");
+  totals.className = "detail-totals";
+  const unplayed = document.createElement("span");
+  unplayed.textContent = `未记录 ${counts.blank}`;
+  totals.append(`已通关 ${cleared} / ${songCatalog.length}`, unplayed);
   const meter = document.createElement("div");
-  meter.className = "detail-meter";
-  const meterFill = document.createElement("span");
-  meterFill.style.width = `${clearRate}%`;
-  meter.append(meterFill);
+  meter.className = "detail-meter detail-segments";
+  meter.setAttribute("aria-hidden", "true");
   const metrics = document.createElement("div");
   metrics.className = "detail-metrics";
-  appendDetailMetric(metrics, "clear", `${cleared}/${songCatalog.length}`);
-  appendDetailMetric(metrics, "fail", counts.fail);
-  appendDetailMetric(metrics, "fc", counts.fc);
-  appendDetailMetric(metrics, "perfect", counts.perfect);
-  summary.append(meter, metrics);
+  for (const [kind, count] of Object.entries(counts)) {
+    if (kind !== "blank") appendDetailMetric(metrics, kind, count);
+    if (!count) continue;
+    const segment = document.createElement("span");
+    segment.className = `detail-${kind}`;
+    segment.style.flexGrow = count;
+    segment.title = `${DETAIL_KIND_LABELS[kind]} · ${count}`;
+    meter.append(segment);
+  }
+  summary.append(totals, meter, metrics);
 
+  const sort = document.createElement("div");
+  sort.className = "detail-sort";
+  sort.setAttribute("role", "group");
+  sort.setAttribute("aria-label", "歌曲排序");
   const list = document.createElement("div");
   list.className = "detail-song-list";
-  [...songCatalog].sort(compareDetailSongs(records)).forEach((song) => {
-    list.append(createDetailSongRow(song, loungeRecordForSong(records, song)));
-  });
+  function sortList(compare) {
+    list.replaceChildren(...entries.sort(compare).map(createDetailSongRow));
+    list.scrollTop = 0;
+  }
+  for (const [label, compare] of [["按灯排序", compareDetailLamps], ["按难度排序", compareDetailDifficulty]]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(compare === compareDetailLamps));
+    button.addEventListener("click", () => {
+      for (const option of sort.children) option.setAttribute("aria-pressed", String(option === button));
+      sortList(compare);
+    });
+    sort.append(button);
+  }
+  sortList(compareDetailLamps);
 
-  playerDetailPanel.append(eyebrow, title, updated, summary, list);
+  playerDetailPanel.append(eyebrow, title, updated, summary, sort, list);
 }
 
 async function showPlayerDetail(row) {

@@ -11,11 +11,11 @@
   --width:1180px;
 }
 /* The five button colors run from the edge of the controller to its center. */
-[data-key="1"],[data-level="46"],[data-table="1"],[data-sran-table="1"] {--level:#d4dae4;--level-mark:#8594ab}
-[data-key="2"],[data-level="47"],[data-table="2"],[data-sran-table="2"] {--level:#ffda29}
+[data-key="1"],[data-level="46"],[data-table="5"],[data-sran-table="5"] {--level:#d4dae4;--level-mark:#8594ab}
+[data-key="2"],[data-level="47"],[data-table="4"],[data-sran-table="4"] {--level:#ffda29}
 [data-key="3"],[data-level="48"],[data-table="3"],[data-sran-table="3"] {--level:#41da7a}
-[data-key="4"],[data-level="49"],[data-table="4"],[data-sran-table="4"] {--level:#39aaff}
-[data-key="5"],[data-level="50"],[data-table="5"],[data-sran-table="5"] {--level:#ff4652}
+[data-key="4"],[data-level="49"],[data-table="2"],[data-sran-table="2"] {--level:#39aaff}
+[data-key="5"],[data-level="50"],[data-table="1"],[data-sran-table="1"] {--level:#ff4652}
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body {
@@ -78,7 +78,8 @@ body:not(.home-page) {--width:1340px}
   position:relative;color:var(--ink);background:white;width:min(440px,100%);border:var(--frame);border-radius:22px;
   padding:26px;box-shadow:0 5px var(--ink);max-height:90dvh;overflow:auto;
 }
-dialog.modal-panel {width:min(460px,calc(100% - 28px))}
+/* Keep focus inside the viewport when a modal opens far down the song list. */
+dialog.modal-panel {position:fixed;width:min(460px,calc(100% - 28px))}
 .modal-close {position:absolute;right:14px;top:14px;font-size:24px;line-height:1;width:34px;height:34px;border-radius:50%;background:#edf0f7}
 .modal-close:hover {background:#ffd6e6}
 .modal-panel h2 {font-size:1.6rem;margin:3px 0 14px}

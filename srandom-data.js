@@ -12,6 +12,7 @@
   "use strict";
 
   const TABLE_IDS = ["1", "2", "3", "4", "5"];
+  const TABLES_EASY_FIRST = [...TABLE_IDS].reverse();
   const STATUS_ORDER = ["", "easy-clear", "clear", "fail"];
   const STATUS_LABELS = {
     "": "未游玩",
@@ -109,6 +110,7 @@
 
   return {
     TABLE_IDS,
+    TABLES_EASY_FIRST,
     STATUS_ORDER,
     STATUS_LABELS,
     buildSongId,

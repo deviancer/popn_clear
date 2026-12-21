@@ -1,7 +1,7 @@
 "use strict";
 
 const {
-  TABLE_IDS,
+  TABLES_EASY_FIRST,
   STATUS_LABELS,
   nextStatus,
   parseSrandomText,
@@ -11,7 +11,7 @@ const {
 
 const requestedTable = new URLSearchParams(window.location.search).get("table");
 const initialTable = requestedTable === "0" ? "5" : requestedTable;
-let currentTable = TABLE_IDS.includes(initialTable) ? initialTable : "1";
+let currentTable = TABLES_EASY_FIRST.includes(initialTable) ? initialTable : TABLES_EASY_FIRST[0];
 let catalog = { table: currentTable, groups: [], songs: [] };
 let records = {};
 let activeGroup = "all";
@@ -238,7 +238,7 @@ function updateNavigation() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  const index = Number(currentTable) - 1;
+  const index = TABLES_EASY_FIRST.indexOf(currentTable);
   document.body.dataset.key = index + 1;
   document.querySelector("#sran-face").innerHTML = window.POPN_UI.pop("var(--level)",index);
   tableLabel.textContent = `Sran${currentTable}`;
@@ -247,7 +247,7 @@ function updateNavigation() {
 }
 
 async function loadTable(table) {
-  if (!TABLE_IDS.includes(table)) return;
+  if (!TABLES_EASY_FIRST.includes(table)) return;
   currentTable = table;
   catalog = {table, groups:[], songs:[]};
   showGroups(false);

@@ -3,6 +3,37 @@ const iconPath = (name) => `./icon/${name}.png`;
 const AVAILABLE_LEVELS = ["46", "47", "48", "49", "50"];
 const MAJOR_ORDER = ["入門", "逆詐称", "弱", "中", "強", "詐称", "別格", "未定"];
 
+// Release order and labels from the official music list. Keep the original codes for record IDs.
+const VERSION_NAMES = new Map([
+  ["CS", "pop'n 家庭用"],
+  ["1", "pop'n music"],
+  ...Array.from({ length: 8 }, (_, i) => [String(i + 2), `pop'n music ${i + 2}`]),
+  // The local catalog also distinguishes the two ee'MALL releases from 2003.
+  ["ee", "ee'MALL"],
+  ["10", "pop'n music 10"],
+  ["ee2", "ee'MALL 2nd avenue"],
+  ["11", "pop'n music 11"],
+  ["12", "pop'n music 12 いろは"],
+  ["13", "pop'n music 13 カーニバル"],
+  ["14", "pop'n music 14 FEVER！"],
+  ["15", "pop'n music 15 ADVENTURE"],
+  ["16", "pop'n music 16 PARTY♪"],
+  ["17", "pop'n music 17 THE MOVIE"],
+  ["18", "pop'n music 18 せんごく列伝"],
+  ["19", "pop'n music 19 TUNE STREET"],
+  ["20", "pop'n music 20 fantasia"],
+  ["SP", "pop'n music Sunny Park"],
+  ["LT", "pop'n music ラピストリア"],
+  ["écl", "pop'n music éclale"],
+  ["うさ", "pop'n music うさぎと猫と少年の夢"],
+  ["pe", "pop'n music peace"],
+  ["解", "pop'n music 解明リドルズ"],
+  ["UL", "pop'n music UniLab"],
+  ["JF", "pop'n music Jam&Fizz"],
+  ["HC", "pop'n music High☆Cheers!!"],
+]);
+const VERSION_ORDER = [...VERSION_NAMES.keys()];
+
 const CLEAR_OPTIONS = [
   { value: "", label: "-" },
   { value: "fail", label: "fail", className: "status-fail" },
@@ -95,8 +126,8 @@ const initialLevel = initialParams.get("level");
 const initialAuthMode = initialParams.get("auth");
 let currentLevel = AVAILABLE_LEVELS.includes(initialLevel) ? initialLevel : "46";
 let activeFilter = { type: "all" };
-let query = "";
-let sortAscending = true;
+let matchesSearch = makeSongSearch("");
+const ascendingByField = { difficulty: true, bpm: true, version: true };
 let songs = [];
 let batchMode = false;
 let batchUndo = null;
@@ -109,6 +140,8 @@ const cardTemplate = document.querySelector("#song-card-template");
 const songList = document.querySelector("#song-list");
 const groupList = document.querySelector("#group-list");
 const lampFilter = document.querySelector("#lamp-filter");
+const versionFilter = document.querySelector("#version-filter");
+const sortBy = document.querySelector("#sort-by");
 const searchInput = document.querySelector("#search");
 const clearCount = document.querySelector("#clear-count");
 const clearProgress = document.querySelector("#clear-progress");
@@ -761,14 +794,22 @@ function parseDiffText(text, level) {
         : [columns[0], "", columns[1], columns[2], columns[3], columns[4], columns[5], columns[6]];
       const difficulty = (difficultyRaw || "").trim() || "未定";
       const group = parseDifficultyGroup(difficulty);
+      const version = cleanBracket(versionRaw);
+      const versionKey = /^(CS|PMP)/.test(version) ? "CS" : version;
+      const speeds = (bpm?.match(/\d+/g) || []).map(Number);
       return {
         sourceIndex: index,
         level,
-        version: cleanBracket(versionRaw),
+        version,
+        versionKey,
+        versionName: VERSION_NAMES.get(versionKey) || versionKey,
+        versionOrder: VERSION_NAMES.has(versionKey) ? VERSION_ORDER.indexOf(versionKey) : VERSION_ORDER.length,
         licensed: /\[版\]/.test(licensedRaw || ""),
         genre: (genre || "").trim(),
         title: (title || "").trim(),
         bpm: (bpm || "").trim(),
+        bpmLow: speeds.length ? Math.min(...speeds) : 0,
+        bpmHigh: speeds.length ? Math.max(...speeds) : 0,
         time: (time || "").trim(),
         notes: Number((notesRaw || "").replace(/[^\d]/g, "")) || 0,
         difficulty,
@@ -815,7 +856,7 @@ function formatSignedDecimal(value, forceNegative = false) {
 function orderedMajors() {
   const present = [...new Set(songs.map((song) => song.major))];
   const ordered = MAJOR_ORDER.filter((major) => present.includes(major));
-  return sortAscending ? ordered : ordered.reverse();
+  return ascendingByField.difficulty ? ordered : ordered.reverse();
 }
 
 function orderedMinors(major) {
@@ -832,7 +873,7 @@ function orderedMinors(major) {
     if (a[1] === b[1]) return a[0].localeCompare(b[0], "ja");
     return a[1] - b[1];
   });
-  return (sortAscending ? minors : minors.reverse()).map(([minor]) => minor);
+  return (ascendingByField.difficulty ? minors : minors.reverse()).map(([minor]) => minor);
 }
 
 function songId(song) {
@@ -1242,13 +1283,31 @@ function renderGroups() {
   groupToggle.lastChild.textContent = activeFilter.minor || activeFilter.major || "全部分组";
 }
 
+function makeSongSearch(value) {
+  const query = value.normalize("NFKC").trim().toLowerCase();
+  if (!query) return () => true;
+  const speed = query.match(/^(bpm\s*[:：]?\s*)?(\d+)(?:\s*[-~〜]\s*(\d+))?$/);
+  if (speed) {
+    const low = Number(speed[2]);
+    const high = Number(speed[3]);
+    // Match the displayed endpoints only. A song marked 90～200 need not play at 180.
+    return (song) => {
+      const match = speed[3] ? song.bpmLow === low && song.bpmHigh === high
+        : song.bpmLow === low || song.bpmHigh === low;
+      return match || (!speed[1] && (song.genre.includes(query) || song.title.includes(query)));
+    };
+  }
+  return (song) => `${song.genre} ${song.title} ${song.difficulty} ${song.version} ${song.versionName}`
+    .normalize("NFKC").toLowerCase().includes(query);
+}
+
 function songMatches(song) {
   const filterOk =
     activeFilter.type === "all" ||
     (activeFilter.type === "major" && song.major === activeFilter.major) ||
     (activeFilter.type === "sub" && song.major === activeFilter.major && song.minor === activeFilter.minor);
-  const text = `${song.genre} ${song.title} ${song.difficulty}`.toLowerCase();
-  if (!filterOk || !text.includes(query.trim().toLowerCase())) return false;
+  if (!filterOk || !matchesSearch(song)) return false;
+  if (versionFilter.value !== "all" && song.versionKey !== versionFilter.value) return false;
   const mode = lampFilter.value;
   if (mode === "all") return true;
   const record = recordForSong(loadState(currentLevel), song);
@@ -1293,6 +1352,7 @@ function renderCard(song) {
   window.POPN_UI.addBanner(find(".song-content"), song.id);
   find(".genre").textContent = song.genre;
   find(".title").textContent = song.title;
+  find(".song-version").textContent = song.versionName;
   find(".notes").textContent = song.notes || "–";
   find(".bpm").textContent = song.bpm || "–";
   find(".difficulty").textContent = song.difficulty;
@@ -1376,7 +1436,9 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
   section.querySelector(".section-heading span").textContent = `${count} 首`;
   const heading = section.querySelector(".section-heading");
   const first = selectableSongs[0];
-  heading.querySelector(".section-badge").filterGroup = headingClass === "major-section"
+  const badge = heading.querySelector(".section-badge");
+  if (!collapseKey) badge.remove();
+  else badge.filterGroup = headingClass === "major-section"
     ? { type: "major", major: first.major }
     : { type: "sub", major: first.major, minor: first.minor };
   if (batchMode && selectableSongs.length) {
@@ -1395,7 +1457,7 @@ function makeSection(title, count, headingClass = "", collapseKey = "", selectab
 
 function orderedMinorSongs(major, minor) {
   const group = songsForFilter({ type: "sub", major, minor });
-  return sortAscending ? group : group.reverse();
+  return ascendingByField.difficulty ? group : group.reverse();
 }
 
 function posterData() {
@@ -1412,6 +1474,7 @@ function posterData() {
   }));
   return {
     level: currentLevel,
+    ascending: ascendingByField.difficulty,
     color: getComputedStyle(document.body).getPropertyValue("--level").trim(),
     player: currentDisplayName(),
     stats: levelStatistics(songs, state),
@@ -1421,8 +1484,7 @@ function posterData() {
 
 posterOpen.addEventListener("click", () => window.POPN_POSTER.open(posterData()));
 
-function renderSongs() {
-  const fragment = document.createDocumentFragment();
+function renderDifficultySections(fragment) {
   const majors =
     activeFilter.type === "all"
       ? orderedMajors()
@@ -1458,6 +1520,29 @@ function renderSongs() {
       majorList.append(minorSection);
     });
   });
+}
+
+function renderSortedSongs(fragment) {
+  const results = visibleSongs();
+  if (!results.length) return;
+  const byBpm = sortBy.value === "bpm";
+  const sortAscending = ascendingByField[sortBy.value];
+  const direction = sortAscending ? 1 : -1;
+  results.sort((a, b) => {
+    const difference = byBpm ? a.bpmHigh - b.bpmHigh || a.bpmLow - b.bpmLow : a.versionOrder - b.versionOrder;
+    return difference * direction || a.sourceIndex - b.sourceIndex;
+  });
+  const title = byBpm ? (sortAscending ? "最高 BPM 从低到高" : "最高 BPM 从高到低")
+    : (sortAscending ? "版本从早到晚" : "版本从晚到早");
+  const section = makeSection(title, results.length, "minor-section", "", results);
+  section.querySelector(".song-list").append(...results.map(renderCard));
+  fragment.append(section);
+}
+
+function renderSongs() {
+  const fragment = document.createDocumentFragment();
+  if (sortBy.value === "difficulty") renderDifficultySections(fragment);
+  else renderSortedSongs(fragment);
 
   if (!fragment.childElementCount) fragment.append("没有匹配的乐曲，试试其他分组或关键词。");
   songList.replaceChildren(fragment);
@@ -1492,8 +1577,9 @@ async function loadLevel(level) {
   batchUndo = null;
   setBatchFeedback();
   activeFilter = { type: "all" };
-  query = "";
+  matchesSearch = makeSongSearch("");
   searchInput.value = "";
+  versionFilter.value = "all";
   lampFilter.value = "all";
   updateLevelNav();
 
@@ -1513,6 +1599,12 @@ async function loadLevel(level) {
   try { localStorage.setItem("popn_clear_last", JSON.stringify({ type:"normal", id:level })); }
   catch (error) { console.warn("无法保存上次浏览的难度", error); }
   songs = songsByLevel[level];
+  const versions = new Map(songs.map((song) => [song.versionKey, song]));
+  fillOptions(versionFilter, [
+    { value: "all", label: "全部版本" },
+    ...[...versions.values()].sort((a, b) => a.versionOrder - b.versionOrder)
+      .map((song) => ({ value: song.versionKey, label: song.versionName })),
+  ]);
   posterOpen.disabled = !songs.length;
   songComments.loadCounts(level);
   loadState(level);
@@ -1558,17 +1650,24 @@ function showResults() {
 }
 
 lampFilter.addEventListener("change", showResults);
+versionFilter.addEventListener("change", showResults);
 searchInput.addEventListener("input", () => {
-  query = searchInput.value;
+  matchesSearch = makeSongSearch(searchInput.value);
   showResults();
 });
 
-sortToggle.addEventListener("click", () => {
-  sortAscending = !sortAscending;
+function updateSort() {
+  const sortAscending = ascendingByField[sortBy.value];
   sortLabel.textContent = sortAscending ? "↑" : "↓";
   sortToggle.setAttribute("aria-pressed", String(!sortAscending));
-  renderGroups();
   showResults();
+}
+
+sortBy.addEventListener("change", updateSort);
+sortToggle.addEventListener("click", () => {
+  ascendingByField[sortBy.value] = !ascendingByField[sortBy.value];
+  if (sortBy.value === "difficulty") renderGroups();
+  updateSort();
 });
 
 function setProfileMenuOpen(open) {

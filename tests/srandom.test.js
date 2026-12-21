@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   TABLE_IDS,
+  TABLES_EASY_FIRST,
   STATUS_LABELS,
   nextStatus,
   parseSrandomText,
@@ -19,6 +20,7 @@ const expected = {
 };
 
 assert.deepEqual(TABLE_IDS, ["1", "2", "3", "4", "5"]);
+assert.deepEqual(TABLES_EASY_FIRST, ["5", "4", "3", "2", "1"]);
 
 Object.entries(expected).forEach(([table, expectation]) => {
   const text = fs.readFileSync(path.join(__dirname, `../diff/Sran${table}.txt`), "utf8");

@@ -51,7 +51,7 @@
     buttons.forEach(b => b.setAttribute("aria-pressed", String((b.dataset.mode === "sran") === isSran)));
     levels.replaceChildren();
     for (let i = 0; i < 5; i++) {
-      const id = i + (isSran ? 1 : 46);
+      const id = isSran ? Number(window.POPN_SRANDOM_DATA.TABLES_EASY_FIRST[i]) : 46 + i;
       const card = document.createElement("a");
       card.className = "level-card" + (isSran ? " sran" : "");
       card.href = url(isSran, id);

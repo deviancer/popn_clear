@@ -82,7 +82,7 @@
   const page = header.dataset.page;
   const nav = [
     ["home","首页","index.html"],["sheet","点灯表","sheet.html?level=46"],
-    ["shuffle","S-RANDOM","srandom.html?table=1"],["room","交流室",page==="shuffle" ? "srandom-lounge.html" : "lounge.html"]
+    ["shuffle","S-RANDOM","srandom.html?table=5"],["room","交流室",page==="shuffle" ? "srandom-lounge.html" : "lounge.html"]
   ];
   const standalone = page === "home" || page === "shuffle";
   const nameId = page === "room" ? "lounge-profile-name" : "profile-name";

@@ -1,6 +1,6 @@
 "use strict";
 
-const { TABLE_IDS, STATUS_LABELS, parseSrandomText, recordStatus, remapRecordTable } =
+const { TABLE_IDS, TABLES_EASY_FIRST, STATUS_LABELS, parseSrandomText, recordStatus, remapRecordTable } =
   window.POPN_SRANDOM_DATA;
 const {
   aggregateSummaries,
@@ -16,7 +16,7 @@ let loadToken = 0;
 let authMode = "login";
 let messageResolver = null;
 let selectedPlayer = null;
-let selectedDetailTable = "1";
+let selectedDetailTable = TABLES_EASY_FIRST[0];
 const catalogs = {};
 const authState = { user: null, profile: null };
 
@@ -519,8 +519,9 @@ function renderPlayerDetail(player) {
 
   const tabs = document.createElement("div");
   tabs.className = "sran-detail-table-tabs";
-  TABLE_IDS.forEach((table) => {
+  TABLES_EASY_FIRST.forEach((table) => {
     const button = document.createElement("button");
+    button.dataset.sranTable = table;
     button.type = "button";
     button.classList.toggle("active", table === selectedDetailTable);
     const label = document.createElement("strong");
@@ -551,7 +552,7 @@ async function showPlayerDetail(row) {
   }
   const client = getApi();
   if (!client || !row?.user_id) return renderPlayerDetailEmpty("暂时读取不到这位玩家的详细数据。");
-  selectedDetailTable = activeTable === "all" ? "1" : activeTable;
+  selectedDetailTable = activeTable === "all" ? TABLES_EASY_FIRST[0] : activeTable;
   renderPlayerDetailEmpty("正在加载玩家的五张 Sran 表……");
   try {
     await loadAllCatalogs();
