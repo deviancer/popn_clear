@@ -93,22 +93,7 @@ const MEDAL_STATUS_CLASS = {
   c_12: "status-perfect",
 };
 
-const SCORE_RANKS = [
-  { value: "", label: "-" },
-  { value: "s_12", label: "S+" },
-  { value: "s_11", label: "S" },
-  { value: "s_10", label: "AAA" },
-  { value: "s_9", label: "AA+" },
-  { value: "s_8", label: "AA" },
-  { value: "s_7_failed", label: "A+ failed" },
-  { value: "s_7", label: "A+" },
-  { value: "s_6", label: "A" },
-  { value: "s_5", label: "B+" },
-  { value: "s_4", label: "B" },
-  { value: "s_3", label: "C" },
-  { value: "s_2", label: "D" },
-  { value: "s_1", label: "E" },
-];
+const SCORE_RANKS = [{ value: "", label: "-" }, ...window.POPN_LAMPS.scoreRanks];
 
 const CHART_ITEMS = [
   { value: "fail", label: "fail", color: "#5f7f99" },
@@ -158,6 +143,7 @@ const batchSelectionCount = document.querySelector("#batch-selection-count");
 const batchSelectionHint = document.querySelector("#batch-selection-hint");
 const batchClearSelect = document.querySelector("#batch-clear-select");
 const batchMedalSelect = document.querySelector("#batch-medal-select");
+const batchRankSelect = document.querySelector("#batch-rank-select");
 const batchWriteMode = document.querySelector("#batch-write-mode");
 const batchSelectVisible = document.querySelector("#batch-select-visible");
 const batchClearSelection = document.querySelector("#batch-clear-selection");
@@ -938,6 +924,10 @@ function setBatchFeedback(message = "", showUndo = false) {
   batchUndoButton.hidden = !showUndo;
 }
 
+function updateBatchApply() {
+  batchApply.disabled = !selectedSongIds.size || (!batchClearSelect.value && !batchRankSelect.value);
+}
+
 function syncBatchSelectionUi() {
   if (!batchPanel) return;
 
@@ -951,7 +941,7 @@ function syncBatchSelectionUi() {
     ? `当前结果中 ${selectedInCurrent} 首，另有 ${selectedCount - selectedInCurrent} 首已选`
     : "点击卡片，或按难度分组全选";
   batchClearSelection.disabled = selectedCount === 0;
-  batchApply.disabled = selectedCount === 0;
+  updateBatchApply();
   batchSelectVisible.disabled = currentSongs.length === 0;
   batchSelectVisible.textContent = allCurrentSelected
     ? `取消当前 ${currentSongs.length} 首`
@@ -1015,7 +1005,7 @@ function makeBatchSectionSelect(songGroup) {
   return button;
 }
 
-function shouldApplyBatchRecord(record, clearValue, medalValue, writeMode) {
+function shouldApplyBatchLamp(record, clearValue, medalValue, writeMode) {
   if (writeMode === "blank") return !record.clear;
   if (writeMode === "all") return true;
 
@@ -1029,27 +1019,34 @@ async function applyBatchRecords() {
 
   const clearValue = batchClearSelect.value;
   const medalValue = batchMedalSelect.value;
+  const rankValue = batchRankSelect.value;
+  const rank = window.POPN_LAMPS.scoreRank(rankValue);
   const writeMode = batchWriteMode.value;
   const state = loadState(currentLevel);
-
-  if (writeMode === "all") {
-    const recordedCount = targets.filter((song) => Boolean(recordForSong(state, song).clear)).length;
-    if (recordedCount > 0) {
-      const confirmed = await showConfirm(
-        `将覆盖所选歌曲中 ${recordedCount} 首已有记录。分数和 Rank 会保留，是否继续？`,
-        "覆盖已有记录",
-      );
-      if (!confirmed) return;
-    }
-  }
-
   const changes = [];
+  let overwriteCount = 0;
   targets.forEach((song) => {
-    const record = { ...recordForSong(state, song) };
-    normalizeRecord(record);
-    if (!shouldApplyBatchRecord(record, clearValue, medalValue, writeMode)) return;
-    if (record.clear === clearValue && record.medal === medalValue) return;
-    changes.push({ song, previous: record });
+    const previous = recordForSong(state, song);
+    const record = window.POPN_RECORDS.comparableRecord(previous);
+    const patch = {};
+    // A higher lamp must not prevent filling a missing rank, or vice versa.
+    if (clearValue && shouldApplyBatchLamp(record, clearValue, medalValue, writeMode)
+        && (record.clear !== clearValue || record.medal !== medalValue)) {
+      patch.clear = clearValue;
+      patch.medal = medalValue;
+    }
+    const current = window.POPN_LAMPS.scoreRank(record.scoreRank);
+    if (rank && rank.value !== current?.value && (writeMode === "all" || !record.scoreRank
+        || (writeMode === "upgrade" && rank.level > current?.level))) {
+      patch.scoreRank = rank.value;
+    } else if (rankValue === "remove" && writeMode === "all" && record.scoreRank) {
+      patch.scoreRank = "";
+    }
+    if (!Object.keys(patch).length) return;
+    if ((patch.clear && (record.clear || record.medal)) || ("scoreRank" in patch && record.scoreRank)) {
+      overwriteCount++;
+    }
+    changes.push({ song, previous, patch });
   });
 
   if (!changes.length) {
@@ -1057,8 +1054,17 @@ async function applyBatchRecords() {
     return;
   }
 
-  changes.forEach(({ song }) => {
-    updateSongRecord(state, song, { clear: clearValue, medal: medalValue });
+  if (writeMode === "all" && overwriteCount) {
+    const fields = [clearValue && "灯和奖牌", rankValue && (rankValue === "remove" ? "Rank（清空）" : "Rank")];
+    const confirmed = await showConfirm(
+      `将修改 ${changes.length} 首歌曲的${fields.filter(Boolean).join("、")}，其中 ${overwriteCount} 首会覆盖已有记录。分数保持不变，是否继续？`,
+      "覆盖已有记录",
+    );
+    if (!confirmed) return;
+  }
+
+  changes.forEach(({ song, patch }) => {
+    updateSongRecord(state, song, patch);
   });
   saveState();
   batchUndo = { level: currentLevel, changes };
@@ -1097,6 +1103,11 @@ function setBatchMode(enabled) {
   if (!enabled) {
     selectedSongIds.clear();
     batchUndo = null;
+    batchClearSelect.value = "";
+    batchRankSelect.value = "";
+    batchWriteMode.value = "blank";
+    removeRankOption.hidden = true;
+    updateBatchMedals();
     setBatchFeedback();
   }
 
@@ -1375,7 +1386,7 @@ function renderCard(song) {
     fillOptions(medal, medalOptions(record.clear));
     medal.value = record.medal || "";
     score.value = record.score ?? "";
-    rank.value = record.scoreRank || "";
+    rank.value = window.POPN_LAMPS.scoreRank(record.scoreRank)?.value || "";
     applyCardStatus(node, record);
     updateIcon(find(".medal-preview"), medal.value || defaultMedalForClear(clear.value));
     updateIcon(find(".score-preview"), rank.value);
@@ -1614,10 +1625,22 @@ async function loadLevel(level) {
   renderSongs();
 }
 
-fillOptions(batchClearSelect, CLEAR_OPTIONS.filter((option) => option.value));
-batchClearSelect.value = "clear";
-fillOptions(batchMedalSelect, medalOptions(batchClearSelect.value));
-batchMedalSelect.value = defaultMedalForClear(batchClearSelect.value);
+const keepOption = { value: "", label: "不修改" };
+fillOptions(batchClearSelect, [keepOption, ...CLEAR_OPTIONS.slice(1)]);
+fillOptions(batchRankSelect, [keepOption, ...window.POPN_LAMPS.scoreRanks, { value: "remove", label: "清空 Rank" }]);
+const removeRankOption = batchRankSelect.lastElementChild;
+removeRankOption.hidden = true;
+
+function updateBatchMedals() {
+  const clear = batchClearSelect.value;
+  // Let a medal selected directly determine the corresponding lamp.
+  fillOptions(batchMedalSelect, clear ? medalOptions(clear) : [
+    keepOption, ...Object.entries(MEDAL_LABELS).map(([value, label]) => ({ value, label })),
+  ]);
+  batchMedalSelect.value = defaultMedalForClear(clear);
+  updateBatchApply();
+}
+updateBatchMedals();
 
 batchToggle?.addEventListener("click", () => {
   setBatchMode(!batchMode);
@@ -1628,9 +1651,20 @@ batchExit?.addEventListener("click", () => {
   batchToggle.focus();
 });
 
-batchClearSelect?.addEventListener("change", () => {
-  fillOptions(batchMedalSelect, medalOptions(batchClearSelect.value));
-  batchMedalSelect.value = defaultMedalForClear(batchClearSelect.value);
+batchClearSelect.addEventListener("change", updateBatchMedals);
+batchMedalSelect.addEventListener("change", () => {
+  const medal = batchMedalSelect.value;
+  if (!batchClearSelect.value && medal) {
+    batchClearSelect.value = Object.keys(MEDALS_BY_CLEAR).find(key => MEDALS_BY_CLEAR[key].includes(medal));
+    updateBatchMedals();
+    batchMedalSelect.value = medal;
+  }
+});
+batchRankSelect.addEventListener("change", updateBatchApply);
+batchWriteMode.addEventListener("change", () => {
+  removeRankOption.hidden = batchWriteMode.value !== "all";
+  if (removeRankOption.hidden && batchRankSelect.value === "remove") batchRankSelect.value = "";
+  updateBatchApply();
 });
 
 batchSelectVisible?.addEventListener("click", () => {

@@ -35,7 +35,41 @@
     const index = assist ? 1 : Math.max(1, current + 1);
     return { clear: index === 7 ? "perfect" : index >= 4 ? "fc" : "clear", medal: badges[order[index]][1] };
   }
-  const api = { summarize, next };
+  // Scores and ranks are entered separately. A missing rank stays ungraded.
+  const scoreRanks = [
+    { value: "s_12", label: "S+", level: 12 },
+    { value: "s_11", label: "S", level: 11 },
+    { value: "s_10", label: "AAA", level: 10 },
+    { value: "s_9", label: "AA+", level: 9 },
+    { value: "s_8", label: "AA", level: 8 },
+    { value: "s_7_failed", label: "A+ failed", level: 7 },
+    { value: "s_7", label: "A+", level: 7 },
+    { value: "s_6", label: "A", level: 6 },
+    { value: "s_5", label: "B+", level: 5 },
+    { value: "s_4", label: "B", level: 4 },
+    { value: "s_3", label: "C", level: 3 },
+    { value: "s_2", label: "D", level: 2 },
+    { value: "s_1", label: "E", level: 1 },
+  ];
+  const rankByValue = new Map();
+  for (const rank of scoreRanks) {
+    rankByValue.set(rank.value, rank);
+    rankByValue.set(rank.label.toLowerCase(), rank);
+  }
+  function scoreRank(value) {
+    return typeof value === "string" ? rankByValue.get(value.trim().toLowerCase()) : undefined;
+  }
+  function countRanks(songs, read) {
+    const counts = { AA: 0, AAA: 0, S: 0 };
+    for (const song of songs) {
+      const level = scoreRank(read(song)?.scoreRank)?.level || 0;
+      if (level >= 8) counts.AA++;
+      if (level >= 10) counts.AAA++;
+      if (level >= 11) counts.S++;
+    }
+    return counts;
+  }
+  const api = { summarize, next, scoreRanks, scoreRank, countRanks };
   if (typeof module === "object") module.exports = api;
   else root.POPN_LAMPS = api;
 })(globalThis);

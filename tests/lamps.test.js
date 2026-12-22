@@ -1,12 +1,23 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { summarize, next } = require("../lamps");
+const { summarize, next, scoreRank, countRanks } = require("../lamps");
 const read = record => record;
 const lamp = (...records) => summarize(records, read).lamp;
 const medal = n => ({
   clear: n === 12 ? "perfect" : n >= 9 ? "fc" : n >= 4 ? "clear" : "fail",
   medal: "c_" + n,
+});
+
+test("rank totals count each qualifying chart at every threshold", () => {
+  const ranks = (...values) => countRanks(values, scoreRank => ({ scoreRank }));
+  assert.deepEqual(ranks("s_8", "s_9", "s_10", "s_11", "s_12"), { AA: 5, AAA: 3, S: 2 });
+  assert.deepEqual(ranks("s_11"), { AA: 1, AAA: 1, S: 1 });
+  assert.deepEqual(ranks("s_7_failed", "s_7", "s_1", "", null, "s_99"), { AA: 0, AAA: 0, S: 0 });
+  assert.deepEqual(countRanks([undefined, { score: "100000" }, { scoreRank: "s" }], read),
+    { AA: 1, AAA: 1, S: 1 });
+  assert.equal(scoreRank("s_7_failed").level, scoreRank("s_7").level);
+  assert.ok(scoreRank("s_10").level > scoreRank("s_9").level);
 });
 
 test("each group displays the best medal earned by every member", () => {

@@ -298,7 +298,8 @@ body:has(#poster-dialog[open]) {overflow:hidden}
 
 .batch-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(116px, 1fr));
+  grid-template-columns: 1fr .9fr 1fr 1.15fr;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -392,11 +393,11 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   background: #fff;
 }
 .batch-panel {border:var(--frame);border-radius:18px;box-shadow:0 4px var(--ink),0 4px 30px #23234233}
-.batch-fields select {background-color:#f3f6fc;appearance:auto}
+.batch-fields select {background:#f3f6fc;appearance:auto}
 .batch-panel-actions button,.batch-panel-summary small {font-size:.79rem}
 @media(max-width:1150px) {
   .main-grid {grid-template-columns:248px minmax(0,1fr);gap:20px}
-  .batch-panel {grid-template-columns:1fr 2fr}
+  .batch-panel {grid-template-columns:1fr minmax(420px,2fr)}
   .batch-panel-actions {grid-column:1/-1;justify-content:end}
   .batch-mode .app-shell {padding-bottom:240px}
 }
@@ -462,7 +463,8 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   .batch-panel {grid-template-columns:100%;width:calc(100% - 16px);left:8px;right:8px;bottom:8px;padding:10px;gap:8px;max-height:60dvh;overflow-y:auto}
   .batch-panel-summary small {display:none}
   .batch-panel-mark {width:26px;height:26px}
-  .batch-fields {grid-template-columns:1fr .9fr 1.4fr;gap:5px}
+  .batch-mode .app-shell {padding-bottom:290px}
+  .batch-fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
   .batch-fields select {padding:0 3px}
   .batch-panel-actions {justify-content:space-between;gap:4px}
   .batch-panel-actions button {padding:0 6px;font-size:.75rem}
