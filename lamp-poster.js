@@ -440,6 +440,7 @@
   const progress = document.querySelector("#poster-progress");
   const warning = document.querySelector("#poster-warning");
   const options = dialog.querySelector(".poster-options");
+  const pending = document.querySelector("#poster-pending");
   const preferenceKey = "popn_clear_poster_options";
   let snapshot, assets, images, coverJob, timer, revision = 0;
 
@@ -455,16 +456,16 @@
     if (total) showProgress("正在加载封面", 88 * done / total, done + " / " + total);
   }
 
-  function prepareCovers() {
+  function prepareCovers(groups) {
     if (!coverJob) {
       const urls = new Set();
-      for (const group of snapshot.groups) {
+      for (const group of groups) {
         for (const song of group.songs) {
           const url = window.POPN_UI.bannerUrl(song.id);
           if (url && !images.has(url)) urls.add(url);
         }
       }
-      coverJob = { urls, images, controller:new AbortController(), done:images.size, total:images.size + urls.size };
+      coverJob = { urls, images, controller:new AbortController(), done:0, total:urls.size };
       coverJob.ready = loadCovers(coverJob);
     }
     coverProgress(coverJob);
@@ -511,8 +512,22 @@
     const current = revision;
     const { withCovers, columns } = settings();
     const ascending = options.querySelector('[name="poster-order"]:checked').value === "asc";
+    const pendingOnly = pending.getAttribute("aria-pressed") === "true";
+    const data = { ...snapshot, pendingOnly, player: name.value.trim() || "本地玩家" };
     if (!withCovers) stopCovers();
     loading.hidden = false;
+    if (pendingOnly) {
+      // Only filter the song rows. Keep the original level and group totals.
+      data.groups = snapshot.groups.map(group => ({
+        ...group, songs: group.songs.filter(song => !song.clear || song.clear === "fail"),
+      })).filter(group => group.songs.length);
+      if (!data.groups.length) {
+        count.textContent = "";
+        progress.hidden = true;
+        status.textContent = "Lv." + data.level + " 已全部通关！";
+        return;
+      }
+    }
     if (coverJob?.total) coverProgress(coverJob);
     else showProgress("正在准备点灯表", 0);
     timer = setTimeout(async () => {
@@ -522,15 +537,15 @@
           if (revision !== current) return;
         }
         assets ??= artwork(snapshot.level, snapshot.color);
-        const [art] = await Promise.all([assets, withCovers && prepareCovers()]);
+        const [art] = await Promise.all([assets, withCovers && prepareCovers(data.groups)]);
         if (revision !== current) return;
-        const data = { ...snapshot, player: name.value.trim() || "本地玩家" };
-        let missing = 0;
+        let missing = 0, hasCovers = false;
         if (withCovers) {
-          data.groups = snapshot.groups.map(group => ({
+          data.groups = data.groups.map(group => ({
             ...group, songs: group.songs.map(song => {
               const banner = images.get(window.POPN_UI.bannerUrl(song.id));
-              if (!banner) missing++;
+              if (banner) hasCovers = true;
+              else missing++;
               return { ...song, banner };
             }),
           }));
@@ -546,7 +561,7 @@
         // Give the browser a chance to paint the progress before drawing the sheet.
         await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
         if (revision !== current) return;
-        const blob = await render(data, art, columns, withCovers && images.size > 0);
+        const blob = await render(data, art, columns, hasCovers);
         if (revision !== current) return;
         preview.src = save.href = URL.createObjectURL(blob);
         await preview.decode();
@@ -584,17 +599,24 @@
     options.querySelector('[name="poster-art"][value="' + (pref?.withCovers === false ? "off" : "on") + '"]').checked = true;
     dialog.querySelector(".poster-mascot").innerHTML = window.POPN_UI.pop(data.color, Number(data.level) - 46);
     name.value = data.player;
-    save.download = "popn_clear-Lv" + data.level + (data.pendingOnly ? "-未clear" : "") + ".png";
-    document.querySelector("#poster-title").textContent = "Lv." + data.level + (data.pendingOnly ? " 未clear" : "") + " 点灯表";
-    dialog.querySelector(".poster-hint span").textContent = data.pendingOnly ? "FAIL 和 NO PLAY " : "本级全部曲目";
-    const { total, clear, counts } = data.stats;
-    preview.alt = data.pendingOnly
-      ? `未clear 共 ${counts.fail + counts.blank} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`
-      : `共 ${total} 首，已通关 ${clear} 首，Full Combo ${counts.fc} 首，Perfect ${counts.perfect} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`;
-    refresh();
+    setPendingOnly(false);
     dialog.showModal();
   }
 
+  function setPendingOnly(pendingOnly) {
+    stopCovers();
+    pending.setAttribute("aria-pressed", String(pendingOnly));
+    save.download = "popn_clear-Lv" + snapshot.level + (pendingOnly ? "-未clear" : "") + ".png";
+    document.querySelector("#poster-title").textContent = "Lv." + snapshot.level + (pendingOnly ? " 未clear" : "") + " 点灯表";
+    dialog.querySelector(".poster-hint span").textContent = pendingOnly ? "FAIL 和 NO PLAY " : "本级全部曲目";
+    const { total, clear, counts } = snapshot.stats;
+    preview.alt = pendingOnly
+      ? `未clear 共 ${counts.fail + counts.blank} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`
+      : `共 ${total} 首，已通关 ${clear} 首，Full Combo ${counts.fc} 首，Perfect ${counts.perfect} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`;
+    refresh();
+  }
+
+  pending.addEventListener("click", () => setPendingOnly(pending.getAttribute("aria-pressed") !== "true"));
   options.addEventListener("change", () => {
     try { localStorage.setItem(preferenceKey, JSON.stringify(settings())); } catch {}
     refresh();

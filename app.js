@@ -136,7 +136,7 @@ const lampPie = document.querySelector("#lamp-pie");
 const pieLegend = document.querySelector("#pie-legend");
 const currentLevelLabel = document.querySelector("#current-level");
 const pageTitle = document.querySelector("#page-title");
-const posterButtons = document.querySelectorAll(".poster-buttons button");
+const posterOpen = document.querySelector("#poster-open");
 const batchToggle = document.querySelector("#batch-toggle");
 const batchPanel = document.querySelector("#batch-panel");
 const batchSelectionCount = document.querySelector("#batch-selection-count");
@@ -1485,23 +1485,21 @@ function orderedMinorSongs(major, minor) {
   return ascendingByField.difficulty || major === "未定" ? group : group.reverse();
 }
 
-function posterData(pendingOnly = false) {
+function posterData() {
   const state = loadState(currentLevel);
   const groups = orderedMajors().flatMap(major => orderedMinors(major).map(minor => {
     const group = orderedMinorSongs(major, minor);
     const { cleared, total } = groupSummary(group);
-    const selected = pendingOnly ? group.filter(song => matchesLamp(song, "pending")) : group;
     return {
       major, minor, cleared, total,
-      songs: selected.map(song => {
+      songs: group.map(song => {
         const record = window.POPN_RECORDS.comparableRecord(recordForSong(state, song));
         return { id: song.id, title: song.title, genre: song.genre, clear: record.clear, medal: record.medal };
       }),
     };
-  })).filter(group => group.songs.length);
+  }));
   return {
     level: currentLevel,
-    pendingOnly,
     ascending: ascendingByField.difficulty,
     color: getComputedStyle(document.body).getPropertyValue("--level").trim(),
     player: currentDisplayName(),
@@ -1510,13 +1508,7 @@ function posterData(pendingOnly = false) {
   };
 }
 
-for (const button of posterButtons) {
-  button.addEventListener("click", () => {
-    const data = posterData(button.id === "poster-pending");
-    if (!data.groups.length) return showNotice(`Lv.${data.level} 已全部通关！`);
-    window.POPN_POSTER.open(data);
-  });
-}
+posterOpen.addEventListener("click", () => window.POPN_POSTER.open(posterData()));
 
 function renderDifficultySections(fragment) {
   const majors =
@@ -1611,7 +1603,7 @@ async function loadLevel(level) {
   dismissQuick();
   currentLevel = level;
   songs = [];
-  for (const button of posterButtons) button.disabled = true;
+  posterOpen.disabled = true;
   groupList.replaceChildren();
   showLevelMessage("正在读取曲目…");
   showGroups(false);
@@ -1647,7 +1639,7 @@ async function loadLevel(level) {
     ...[...versions.values()].sort((a, b) => a.versionOrder - b.versionOrder)
       .map((song) => ({ value: song.versionKey, label: song.versionName })),
   ]);
-  for (const button of posterButtons) button.disabled = !songs.length;
+  posterOpen.disabled = !songs.length;
   songComments.loadCounts(level);
   loadState(level);
   renderGroups();

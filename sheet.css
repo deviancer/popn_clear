@@ -24,15 +24,12 @@
 .pie-legend b {font-weight:800;color:var(--muted)}
 .pie-legend em {font-weight:1000;font-style:normal;margin-left:auto}
 .group-head {justify-content:space-between;flex-wrap:wrap;padding:10px 16px;font-size:.92rem;font-weight:1000}
-.poster-buttons {display:flex;gap:6px;width:100%;margin-bottom:5px}
-.poster-buttons button {
-  display:flex;flex:1;align-items:center;justify-content:center;gap:4px;min-height:38px;white-space:nowrap;font-size:.875rem;
-  background:#ffe353;border:var(--frame);border-radius:11px;box-shadow:0 2px var(--ink)
+#poster-open {
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;
+  background:#ffe353;border:var(--frame);border-radius:11px;box-shadow:0 2px var(--ink);margin-bottom:5px
 }
 #poster-open:enabled:hover {background:#ffed85}
-#poster-pending {background:#d5e8ff}
-#poster-pending:enabled:hover {background:#e9f3ff}
-.poster-buttons svg {width:16px}
+#poster-open svg {width:17px}
 #poster-dialog {width:min(1360px,calc(100% - 24px));padding:20px;overflow:hidden}
 #poster-dialog[open] {display:flex;flex-direction:column;height:min(92dvh,1200px);max-height:92dvh}
 #poster-dialog h2 {margin:0 0 2px;font-size:1.35rem}
@@ -45,9 +42,13 @@
 .poster-switch input {position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
 #poster-dialog .poster-switch input {min-height:0;height:100%}
 .poster-switch span {text-align:center;color:var(--muted);border-radius:9px;font-weight:900;white-space:nowrap;padding:7px 14px}
-.poster-switch label:hover span {color:var(--ink);background:#ffffffb3}
-.poster-switch input:checked+span {background:var(--ink);color:white;box-shadow:0 2px 0 #15152c26}
+.poster-switch label:hover span,.poster-switch[aria-pressed=false]:hover span {color:var(--ink);background:#ffffffb3}
+.poster-switch input:checked+span,.poster-switch[aria-pressed=true] span {background:var(--ink);color:white;box-shadow:0 2px 0 #15152c26}
 .poster-switch input:focus-visible+span {outline:3px solid #376aff;outline-offset:2px}
+#poster-pending {font-size:.94rem}
+#poster-pending span {display:flex;align-items:center;justify-content:center;gap:6px;flex:1}
+#poster-pending svg {width:16px;height:16px;border:1.5px solid currentColor;border-radius:4px;stroke-width:3}
+#poster-pending[aria-pressed=false] svg {stroke:none}
 #poster-warning {color:#904a13;font-size:.85rem;margin:0 0 10px}
 #poster-warning button {color:var(--blue);text-decoration:underline}
 .poster-scroll {flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;background:var(--page);border:1px solid var(--line);border-radius:12px}
@@ -400,7 +401,6 @@ body:has(#poster-dialog[open]) {overflow:hidden}
 .batch-panel-actions button,.batch-panel-summary small {font-size:.79rem}
 @media(max-width:1150px) {
   .main-grid {grid-template-columns:248px minmax(0,1fr);gap:20px}
-  .group-head {padding-inline:10px}
   .batch-panel {grid-template-columns:1fr minmax(420px,2fr)}
   .batch-panel-actions {grid-column:1/-1;justify-content:end}
   .batch-mode .app-shell {padding-bottom:240px}
@@ -420,8 +420,7 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   .progress-box>div,#level-badge {font-size:.82rem}
   .progress-track {margin-top:6px;height:7px}
   .group-head {padding:10px 12px;gap:5px}
-  .poster-buttons {width:auto;margin:0}
-  .poster-buttons button {flex:auto;min-height:33px;padding:0 8px;font-size:.81rem}
+  #poster-open {width:auto;min-height:33px;padding:0 9px;gap:4px;margin:0 5px 0 0;font-size:.81rem}
   #group-toggle {display:flex;font-size:.81rem;gap:4px;justify-content:center;min-height:33px}
   #group-toggle svg {width:17px}
   .group-list {grid-column:1/-1;max-height:42dvh;padding-top:8px;border-top:1px solid var(--line)}
@@ -435,17 +434,16 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   .search-box input {font-size:1rem}
   .batch-toggle {font-size:.86rem;gap:4px}
 }
-@media(max-width:940px) {
+@media(max-width:1060px) {
   .poster-toolbar {align-items:stretch;flex-direction:column;gap:10px;margin:0 0 12px}
   .poster-options {gap:6px}
   .poster-switch {flex:1;min-width:0}
-  .poster-switch:first-child {flex:.76}
+  .poster-switch:nth-child(2) {flex:.76}
   .poster-switch span {padding:8px 1px;font-size:clamp(.73rem,3.35vw,.9rem)}
   .poster-caption {font-size:.85rem}
 }
-@media(max-width:400px) {
-  .poster-options {display:grid;grid-template-columns:1fr 1.25fr}
-  .poster-switch:last-child {grid-column:1/-1}
+@media(max-width:540px) {
+  .poster-options {display:grid;grid-template-columns:1fr 1.1fr}
 }
 @media(max-width:665px) {
   #poster-dialog {padding:14px}
@@ -514,7 +512,7 @@ body:has(#poster-dialog[open]) {overflow:hidden}
   .song-card {scroll-margin-top:170px}
 }
 @media(max-width:360px) {
-  .poster-buttons svg,#poster-save svg {display:none}
+  #poster-open svg,#poster-save svg {display:none}
   .batch-toggle svg {display:none}
   .song-sort .sort-button {width:32px}
   .toolbar-actions select {padding-left:6px}
