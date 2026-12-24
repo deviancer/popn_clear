@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./styles.css?v=20261221-5" />
     <link rel="stylesheet" href="./sheet.css?v=20261222-1" />
     <link rel="stylesheet" href="./song-comments.css?v=20261219-2" />
+    <link rel="stylesheet" href="./compare.css?v=20261224-1" />
   </head>
   <body class="sheet-page">
     <header class="site-head" data-page="sheet"></header>
@@ -21,6 +22,7 @@
           <button class="level-pill" type="button" data-level="49">Lv.49</button>
           <button class="level-pill" type="button" data-level="50">Lv.50</button>
         </nav>
+        <button type="button" id="compare-toggle" data-icon="layers" aria-pressed="false" aria-controls="compare-view"><span>对照点灯模式</span></button>
         <div class="sync-actions" aria-label="备份与同步">
           <button class="sync-button" data-action="save-local" data-icon="upload" title="在此浏览器中另存一份当前等级的备份">本地备份</button>
           <button class="sync-button" data-action="load-local" data-icon="download" title="从此浏览器恢复当前等级的备份">恢复备份</button>
@@ -125,6 +127,52 @@
               <button id="batch-undo" type="button" hidden>撤销</button>
             </div>
           </section>
+        </section>
+      </main>
+      <main id="compare-view" hidden>
+        <p class="compare-message" role="status" hidden></p>
+        <section class="compare-songs" aria-label="对照点灯模式">
+          <div class="compare-heading">
+            <div class="compare-sort" role="group" aria-label="选歌顺序">
+              <button type="button" data-order="title" aria-pressed="true">曲名顺</button>
+              <button type="button" data-order="genre" aria-pressed="false">ジャンル顺</button>
+            </div>
+            <span class="compare-hint">点卡点灯 · 点铅笔定位编辑</span>
+            <strong id="compare-position" aria-live="polite"></strong>
+          </div>
+          <div class="compare-window">
+            <div class="compare-rail" aria-hidden="true"><b></b></div>
+            <div class="compare-clip"></div>
+          </div>
+        </section>
+        <section class="compare-stats compare-box" aria-label="本级成绩">
+          <div class="compare-totals">
+            <h2><span id="compare-level"></span> CLEAR</h2>
+            <div id="compare-pie"><strong></strong></div>
+            <b id="compare-count"></b>
+          </div>
+          <div class="compare-ranks">
+            <h2>RANK</h2>
+            <div id="compare-rank-grid"></div>
+          </div>
+          <div id="compare-legend"></div>
+        </section>
+        <nav class="compare-move compare-box" aria-label="移动选曲">
+          <button type="button" data-step="-5" data-icon="down" aria-label="上移 5 首" title="Page Up">5</button>
+          <button type="button" data-step="-1" data-icon="down" aria-label="上移 1 首" title="方向键 ↑">1</button>
+          <button type="button" data-step="1" data-icon="down" aria-label="下移 1 首" title="方向键 ↓">1</button>
+          <button type="button" data-step="5" data-icon="down" aria-label="下移 5 首" title="Page Down">5</button>
+        </nav>
+        <section class="compare-find compare-box" aria-label="搜索定位">
+          <div class="compare-find-title">
+            <h2 data-icon="search">搜索定位</h2>
+            <span id="compare-matches" role="status"></span>
+          </div>
+          <div class="compare-filters">
+            <input type="search" id="compare-query" aria-label="搜索曲名、曲风、作者或 BPM" placeholder="曲名 / 曲风 / 作者 / BPM" />
+            <select id="compare-filter" aria-label="按点灯状态查找"></select>
+          </div>
+          <div id="compare-results"></div>
         </section>
       </main>
     </div>
@@ -331,6 +379,7 @@
     <script src="./lamps.js?v=20261222-1"></script>
     <script src="./song-comments.js?v=20261221-1"></script>
     <script src="./lamp-poster.js?v=20261221-6"></script>
-    <script src="./app.js?v=20261222-1"></script>
+    <script src="./compare.js?v=20261224-1"></script>
+    <script src="./app.js?v=20261224-2"></script>
   </body>
 </html>

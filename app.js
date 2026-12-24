@@ -1095,6 +1095,8 @@ function undoBatchRecords() {
 function setBatchMode(enabled) {
   dismissQuick();
   batchMode = enabled;
+  compareToggle.disabled = enabled;
+  compareToggle.title = enabled ? "请先退出批量编辑" : "";
   document.body.classList.toggle("batch-mode", enabled);
   batchPanel.hidden = !enabled;
   batchToggle.setAttribute("aria-pressed", String(enabled));
@@ -1271,6 +1273,7 @@ function rightSectionKey(type, major, minor = "") {
 }
 
 function renderGroups() {
+  if (comparison.active) return;
   const allFilter = { type: "all" };
   const nodes = [makeGroupButton(allFilter, "全部")];
 
@@ -1321,7 +1324,10 @@ function songMatches(song) {
     (activeFilter.type === "sub" && song.major === activeFilter.major && song.minor === activeFilter.minor);
   if (!filterOk || !matchesSearch(song)) return false;
   if (versionFilter.value !== "all" && song.versionKey !== versionFilter.value) return false;
-  const mode = lampFilter.value;
+  return matchesLamp(song, lampFilter.value);
+}
+
+function matchesLamp(song, mode) {
   if (mode === "all") return true;
   const record = recordForSong(loadState(currentLevel), song);
   normalizeRecord(record);
@@ -1398,6 +1404,11 @@ function renderCard(song) {
     dismissQuick();
     const next = updateSongRecord(loadState(currentLevel), song, patch);
     saveState();
+    if (comparison.active) {
+      if ("clear" in patch) refresh(next);
+      if ("clear" in patch || "scoreRank" in patch) comparison.updateStats();
+      return;
+    }
     if ("clear" in patch) {
       renderGroups();
       // Let the player finish entering a score even if the new lamp no longer matches.
@@ -1424,6 +1435,7 @@ function renderCard(song) {
     quickTimer = setTimeout(dismissQuick, 6500);
   });
   edit.addEventListener("click", () => {
+    if (comparison.active) return comparison.edit(song);
     controls.hidden = !controls.hidden;
     edit.setAttribute("aria-expanded", String(!controls.hidden));
     if (controls.hidden && !songMatches(song)) renderSongs();
@@ -1553,6 +1565,7 @@ function renderSortedSongs(fragment) {
 }
 
 function renderSongs() {
+  if (comparison.active) return comparison.render(songs, currentLevel);
   const fragment = document.createDocumentFragment();
   if (sortBy.value === "difficulty") renderDifficultySections(fragment);
   else renderSortedSongs(fragment);
@@ -1577,6 +1590,13 @@ function updateLevelNav() {
   document.title = `popn_clear - Lv${currentLevel} 难度表`;
 }
 
+let levelMessage = "正在读取曲目…";
+function showLevelMessage(text) {
+  levelMessage = text;
+  if (comparison.active) comparison.loading(text);
+  else songList.textContent = text;
+}
+
 async function loadLevel(level) {
   if (!AVAILABLE_LEVELS.includes(level)) return;
   dismissQuick();
@@ -1584,7 +1604,7 @@ async function loadLevel(level) {
   songs = [];
   posterOpen.disabled = true;
   groupList.replaceChildren();
-  songList.textContent = "正在读取曲目…";
+  showLevelMessage("正在读取曲目…");
   showGroups(false);
   selectedSongIds.clear();
   batchUndo = null;
@@ -1605,7 +1625,7 @@ async function loadLevel(level) {
       songsByLevel[level] = parseDiffText(text, level);
     }
   } catch (error) {
-    if (level === currentLevel) songList.textContent = "曲目加载失败，请点击等级重试。";
+    if (level === currentLevel) showLevelMessage("曲目加载失败，请点击等级重试。");
     return;
   }
   if (level !== currentLevel) return;
@@ -1798,16 +1818,49 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+const compareToggle = document.querySelector("#compare-toggle");
+const comparison = window.createSongCompare({
+  list: songList, renderCard, makeSongSearch, matchesLamp, iconPath,
+  read: song => recordForSong(loadState(currentLevel), song),
+  statistics: () => levelStatistics(songs, loadState(currentLevel)),
+});
+
+function setComparison(enabled) {
+  document.querySelector(".main-grid").hidden = enabled;
+  document.body.classList.toggle("comparing", enabled);
+  compareToggle.setAttribute("aria-pressed", String(enabled));
+  compareToggle.querySelector("span").textContent = enabled ? "返回难度表" : "对照点灯模式";
+  comparison.setActive(enabled);
+  if (!enabled) batchPanel.before(songList);
+  if (!songs.length) return showLevelMessage(levelMessage);
+  renderGroups();
+  renderSongs();
+}
+
+function updateSheetUrl(level) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("level", level);
+  if (comparison.active) url.searchParams.set("mode", "compare");
+  else url.searchParams.delete("mode");
+  window.history.replaceState(null, "", url);
+}
+
+compareToggle.addEventListener("click", () => {
+  setComparison(!comparison.active);
+  updateSheetUrl(currentLevel);
+});
+if (initialParams.get("mode") === "compare") setComparison(true);
+
 document.querySelectorAll(".level-pill[data-level]").forEach((button) => {
   button.addEventListener("click", () => {
     const nextLevel = button.dataset.level;
-    window.history.replaceState(null, "", `${window.location.pathname}?level=${nextLevel}`);
+    updateSheetUrl(nextLevel);
     loadLevel(nextLevel);
   });
 });
 
 loadLevel(currentLevel).catch((error) => {
-  songList.textContent = `Failed to load diff/${currentLevel}.txt`;
+  showLevelMessage("曲目加载失败，请点击等级重试。");
   console.error(error);
 });
 

@@ -1,0 +1,259 @@
+/* Comparison mode keeps the sheet's lamp colours and the same card hit areas. */
+.sheet-page .level-row {flex-wrap:wrap}
+#compare-toggle {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 16px;
+  margin-right:auto;background:#fff1a6;border:var(--frame);border-radius:12px;box-shadow:0 2px var(--ink);
+  font-size:.92rem;font-weight:1000;white-space:nowrap
+}
+#compare-toggle[aria-pressed=true] {background:var(--ink);color:white}
+#compare-toggle:enabled:hover {background:#ffe14b;color:var(--ink)}
+#compare-toggle svg {width:18px}
+.comparing .app-shell {padding-top:18px;padding-bottom:20px}
+.comparing .level-row {margin-bottom:18px}
+.comparing #quick-toast {left:auto;right:max(20px,(100vw - var(--width))/2);transform:none;max-width:min(335px,95vw)}
+#compare-view {
+  display:grid;grid-template-columns:minmax(0,1.87fr) minmax(354px,1fr);
+  grid-template-areas:"songs stats" "songs move" "songs find";grid-template-rows:auto auto 1fr;
+  gap:16px 24px;overflow-anchor:none
+}
+.compare-message {grid-column:1/-1;text-align:center;padding:30px}
+.compare-message:not([hidden]) ~ * {display:none}
+.compare-songs {grid-area:songs;min-width:0}
+.compare-heading,.compare-sort,.compare-find-title,.compare-find-title h2,.compare-filters,
+.compare-move button,#compare-legend,#compare-legend span,#compare-rank-grid span {display:flex;align-items:center}
+.compare-heading {gap:12px;margin:0 5px 6px 0}
+.compare-sort {border-radius:13px;background:#e8ecf7;padding:3px;gap:2px}
+.compare-sort button {padding:6px 18px;border-radius:10px;font-size:.92rem;font-weight:1000;color:var(--muted)}
+.compare-sort button[aria-pressed=true] {background:var(--ink);color:white;box-shadow:0 2px #23234222}
+.compare-sort button[aria-pressed=false]:hover {background:white}
+.compare-hint {color:var(--muted);font-size:.82rem}
+#compare-position {margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.compare-window {display:grid;grid-template-columns:32px minmax(0,1fr);gap:5px;align-items:stretch}
+.compare-rail {
+  position:relative;width:9px;justify-self:center;margin:23px 0 25px;border-radius:10px;
+  border:1.5px solid var(--ink);background:linear-gradient(to bottom,var(--pink) var(--progress),#e1e6f3 var(--progress))
+}
+.compare-rail b {
+  display:grid;place-items:center;position:absolute;top:var(--progress);left:50%;transform:translate(-50%,-50%);
+  width:32px;height:32px;border-radius:50%;border:var(--frame);box-shadow:0 2px var(--ink);
+  background:#ffdf47;font-weight:1000;font-size:1.05rem;transition:top .16s ease-out
+}
+.compare-clip {overflow:hidden;padding:5px 5px 8px}
+.compare-clip #song-list {
+  display:grid;gap:9px;margin:0;
+  --row:clamp(47px,calc((100dvh - 463px)/7),74px)
+}
+.compare-clip .song-card {border-radius:13px;container-type:inline-size;box-shadow:0 2px var(--rim)}
+.compare-clip .song-card:not(.is-current) {height:var(--row)}
+.compare-clip .song-card:hover {border-color:var(--ink)}
+.compare-clip .is-current {
+  position:relative;border-color:var(--ink);box-shadow:0 0 0 3px var(--pink),0 4px 0 1px #bd1249;
+  margin-block:3px
+}
+.compare-clip .song-summary {
+  grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"song meta side";
+  gap:12px;padding:3px 12px;min-width:0
+}
+.compare-clip .song-content {flex-direction:row;align-items:center;gap:14px}
+.compare-clip .song-banner {width:min(23cqi,calc((var(--row) - 12px)*4.2),220px)}
+.compare-clip .song-heading {display:flex;flex-direction:column;min-width:0;flex:1}
+.compare-clip .song-heading>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.compare-clip .title {font-size:1rem;line-height:1.32;order:-1}
+.compare-clip .genre {font-size:.78rem;line-height:1.38}
+#compare-view:has([data-order=genre][aria-pressed=true]) .genre {order:-2;font-size:1rem;color:var(--ink);font-weight:1000}
+#compare-view:has([data-order=genre][aria-pressed=true]) .title {font-size:.78rem;color:var(--muted)}
+.compare-clip .song-card:not(.is-current) :is(.song-version,.difficulty,.danger-badge,.meta-grid span:has(.notes)) {display:none}
+.compare-clip .meta-grid {display:grid;gap:2px;font-size:.68rem;min-width:74px}
+.compare-clip .meta-grid>span {padding:0;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.compare-clip .meta-grid b {font-size:.8rem}
+.compare-clip .meta-grid .difficulty {padding:2px 6px;justify-content:center;font-size:.73rem}
+.compare-clip .meta-grid .danger-badge {display:none}
+.compare-clip .card-side {grid-template-columns:auto auto;align-items:center;padding-left:10px;gap:8px}
+.compare-clip .icon-rail {min-height:0;display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.compare-clip .song-card .icon-rail :is(.unrecorded-badge,.medal-preview) {width:36px;height:36px;font-size:1.2rem}
+.compare-clip .score-line {flex-direction:column;gap:1px;font-size:.72rem}
+.compare-clip .card-actions {gap:5px}
+.compare-clip .card-actions button:not(.card-select) {width:34px;height:34px}
+.compare-clip .card-actions svg {width:17px}
+.compare-clip .is-current .song-summary {padding:8px 12px;min-height:84px}
+.compare-clip .is-current .song-banner {width:min(27cqi,244px)}
+.compare-clip .is-current .song-heading>* {white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1}
+.compare-clip .is-current .title,#compare-view:has([data-order=genre][aria-pressed=true]) .is-current .genre {-webkit-line-clamp:2}
+.compare-clip .is-current .song-heading .song-version {font-size:.74rem;margin-top:3px;-webkit-line-clamp:1}
+.compare-clip .is-current .icon-rail {display:grid;gap:2px}
+.compare-clip .is-current .score-line {flex-direction:row}
+.compare-clip .is-current .icon-rail :is(.unrecorded-badge,.medal-preview) {width:44px;height:44px}
+.compare-clip .control-grid {grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 12px 10px;gap:10px}
+.compare-clip .control-grid label {gap:2px}
+.compare-clip .control-grid :is(select,input) {min-height:34px}
+.compare-box {background:white;border:var(--frame);border-radius:18px;box-shadow:0 3px var(--ink);min-width:0}
+.compare-box h2 {font-size:.98rem;font-weight:1000;letter-spacing:.015em}
+.compare-stats {
+  grid-area:stats;display:grid;grid-template-columns:36% 1fr;align-items:center;gap:10px 18px;
+  padding:15px 18px 13px;background:linear-gradient(#ffe251 0 6px,white 6px)
+}
+.compare-totals {display:grid;justify-items:center;align-content:center;gap:6px;text-align:center}
+.compare-totals h2 {white-space:nowrap}
+#compare-pie {
+  width:clamp(100px,8.9vw,132px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:var(--frame)
+}
+#compare-pie strong {
+  width:70%;aspect-ratio:1;display:grid;place-items:center;background:white;border-radius:50%;font:1.28rem var(--display)
+}
+#compare-count {font-size:.95rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.compare-ranks h2 {font:1rem var(--display);margin:2px 0 5px}
+#compare-rank-grid {display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+#compare-rank-grid span {gap:4px;border-radius:7px;background:#f1f4fb;font-size:.76rem;font-weight:1000;padding:2px 8px 2px 5px}
+#compare-rank-grid b {margin-left:auto;font-size:.88rem}
+#compare-legend {grid-column:1/-1;justify-content:space-between;flex-wrap:wrap;gap:5px;border-top:1px dashed #cbd1e1;padding-top:9px}
+#compare-legend span {font-size:.75rem;gap:4px}
+#compare-legend span::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--color)}
+.compare-move {grid-area:move;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 14px 15px;background:#e3edff}
+.compare-move button {
+  touch-action:manipulation;justify-content:center;gap:5px;background:white;border:var(--frame);
+  height:46px;border-radius:12px;font:1.12rem var(--display);box-shadow:0 3px var(--ink)
+}
+.compare-move button:nth-child(2),.compare-move button:nth-child(3) {background:#327ce7;color:white}
+.compare-move button:hover {filter:brightness(.96)}
+.compare-move button:active {transform:translateY(3px);box-shadow:none}
+.compare-move button svg {width:24px;height:24px;stroke-width:3}
+.compare-move button[data-step^="-"] svg {transform:rotate(180deg)}
+.compare-find {grid-area:find;padding:14px 16px;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;min-height:0}
+.compare-find-title {justify-content:space-between}
+.compare-find-title h2 {gap:6px}
+.compare-find-title svg {width:18px}
+#compare-matches {font-size:.79rem;color:var(--muted)}
+.compare-filters {gap:8px}
+.compare-filters :is(input,select) {font-size:.86rem;height:40px}
+.compare-filters input {flex:1;width:0;padding-inline:10px}
+#compare-results {height:0;min-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:.87rem}
+#compare-results button {text-align:left;border-radius:10px;display:grid;width:100%;grid-template-columns:40px 1fr;gap:1px 8px;padding:7px;align-items:center}
+#compare-results b {grid-row:1/3;color:var(--blue);text-align:center;background:#e3edff;padding:4px 0;border-radius:7px}
+#compare-results :is(strong,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#compare-results small {color:var(--muted);font-size:.75rem}
+#compare-results.shortcuts {display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding-top:3px}
+#compare-results.shortcuts button {background:#f0f3fa;width:auto;min-width:36px;display:block;text-align:center;padding:6px 9px;font-weight:1000}
+#compare-results.shortcuts button:hover,#compare-results button:hover {background:#e0eaff}
+#compare-results button[aria-current=true],#compare-results.shortcuts button[aria-current=true] {background:#fff2aa}
+#compare-results.shortcuts .index-line {display:flex;flex-wrap:wrap;gap:5px;width:100%}
+#compare-results.shortcuts .index-line:first-child button {flex:1;min-width:0;padding-inline:2px}
+#compare-results button:focus-visible {outline-offset:-3px}
+@container (max-width:715px) {
+  .compare-clip .song-card:not(.is-current) .meta-grid {display:none}
+  .compare-clip .song-summary {gap:7px;padding-inline:8px}
+  .compare-clip .song-content {gap:9px}
+  .compare-clip .is-current .song-summary {padding:7px 8px;grid-template-areas:"song side" "meta side";grid-template-columns:minmax(0,1fr) auto;gap:4px 6px}
+  .compare-clip .is-current .meta-grid {display:flex;justify-content:flex-start;gap:8px}
+  .compare-clip .is-current .meta-grid .difficulty {padding:1px 5px}
+  .compare-clip .is-current .song-banner {width:23cqi}
+  .compare-clip .card-side {padding-left:5px;gap:6px}
+}
+@media(max-width:1120px) {
+  #compare-view {column-gap:14px;grid-template-columns:minmax(0,1fr) 354px}
+  .compare-hint {display:none}
+  .compare-stats {padding-inline:12px;column-gap:12px}
+  .compare-find {padding-inline:12px}
+  #compare-legend span {font-size:.7rem}
+  #compare-rank-grid {column-gap:5px}
+}
+@media(min-width:931px) and (max-height:820px) {
+  .comparing .head-inner {height:58px}
+  .comparing .app-shell {padding-top:11px}
+  .comparing .level-row {margin-bottom:12px}
+  .compare-clip #song-list {gap:7px;--row:clamp(44px,calc((100dvh - 424px)/7),58px)}
+  .compare-clip .song-card:not(.is-current) .song-summary {padding-block:1px}
+  .compare-clip .is-current .song-summary {min-height:74px;padding-block:5px}
+  .compare-clip .control-grid {padding-block:4px 7px}
+  .compare-stats {padding-block:11px 9px;row-gap:6px}
+  #compare-rank-grid span {padding-block:0}
+  .compare-move {padding-block:8px 11px}
+  .compare-move button {height:41px}
+  .compare-find {padding-block:10px;gap:6px}
+  #compare-results.shortcuts button {min-width:32px;padding:4px 7px}
+}
+@media(min-width:801px) and (max-width:1180px) {
+  .sheet-page .level-row {gap:10px}
+  .sheet-page .level-nav {gap:6px}
+  .sheet-page .level-pill {min-width:62px;padding:0 7px;font-size:.94rem}
+  .sheet-page .sync-button {padding-inline:8px;gap:4px}
+}
+@media(max-width:930px) {
+  #compare-view {grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;grid-template-areas:"songs songs" "move move" "stats find";gap:12px}
+  .compare-clip #song-list {--row:clamp(46px,6.8dvh,62px);gap:7px}
+  .compare-move {padding:8px 12px 11px}
+  .compare-move button {height:40px}
+  .comparing #quick-toast {bottom:auto;top:8px;left:50%;right:auto;transform:translateX(-50%);width:max-content}
+  .comparing .back-top {display:none}
+}
+@media(max-width:800px) {
+  .sheet-page .level-nav {width:auto;flex:1}
+  .sheet-page .level-row {gap:9px}
+  #compare-toggle {padding-inline:10px;font-size:.82rem}
+  .compare-heading {gap:5px}
+  .comparing .app-shell {padding-top:12px}
+  .comparing .level-row {margin-bottom:12px}
+}
+@media(max-width:710px) {
+  #compare-view {grid-template-columns:minmax(0,1fr);grid-template-areas:"songs" "move" "find" "stats";grid-template-rows:auto auto 240px auto;gap:10px}
+  .compare-heading {margin-bottom:1px}
+  .compare-sort button {padding:5px 12px;font-size:.83rem}
+  #compare-position {font-size:.85rem}
+  .compare-window {grid-template-columns:23px minmax(0,1fr);gap:0}
+  .compare-rail {width:6px}
+  .compare-rail b {width:24px;height:24px;font-size:.78rem}
+  .compare-move {gap:7px;padding:7px 9px 10px}
+  .compare-move button {height:39px;font-size:1rem}
+  .compare-move button svg {width:20px}
+  .compare-clip #song-list {--row:clamp(44px,calc((100dvh - 540px)/7),52px);gap:6px}
+  .compare-clip .song-card:not(.is-current) .song-summary {padding-block:1px}
+  #compare-results.shortcuts button {padding:5px 7px;min-width:33px}
+}
+@container (max-width:520px) {
+  .compare-clip .song-summary,.compare-clip .is-current .song-summary {padding-inline:6px}
+  .compare-clip .song-content {gap:6px}
+  .compare-clip .card-side {padding-left:0;border:0;gap:4px}
+  .compare-clip .card-actions {gap:3px}
+  .compare-clip .card-actions button:not(.card-select) {width:30px;height:30px}
+  .compare-clip .song-card .icon-rail :is(.unrecorded-badge,.medal-preview) {width:27px;height:27px;font-size:.93rem}
+  .compare-clip .is-current .card-side {display:flex;flex-direction:column;justify-content:center}
+  .compare-clip .title,#compare-view:has([data-order=genre][aria-pressed=true]) .genre {font-size:.84rem}
+  .compare-clip .genre,#compare-view:has([data-order=genre][aria-pressed=true]) .title,
+  .compare-clip .is-current .song-heading .song-version {font-size:.68rem}
+  .compare-clip .control-grid {padding:5px 6px 8px;gap:4px}
+  .compare-clip .control-grid label {font-size:.65rem}
+  .compare-clip .control-grid :is(select,input) {padding:6px 3px;font-size:.76rem}
+  .compare-clip .control-grid select {padding-right:14px;background-size:12px;background-position:right 1px center}
+  .compare-clip .song-card:not(.is-current) .score-line .score-value {display:none}
+  .compare-clip .song-card:not(.is-current) .score-preview {width:16px;height:16px}
+  .compare-clip .is-current .icon-rail {display:flex}
+  .compare-clip .is-current .score-line {flex-direction:column}
+  .compare-clip .is-current .meta-grid {gap:3px 6px}
+  .compare-clip .is-current .meta-grid :is(b,.difficulty) {font-size:.69rem}
+  .compare-clip .is-current .song-summary {padding-block:5px;min-height:80px}
+}
+@container (max-width:345px) {
+  .compare-clip .is-current .song-summary {grid-template-areas:"song side" "meta meta"}
+  .compare-clip .is-current .meta-grid {justify-content:space-between}
+  .compare-clip .is-current .meta-grid>span:has(b) {display:flex}
+  .compare-clip .song-card .meta-grid .difficulty {max-width:44%;overflow:hidden}
+  .compare-clip .is-current .song-banner {width:18cqi}
+  .compare-clip .song-heading .song-version {display:none}
+}
+@media(max-width:550px) {
+  #compare-toggle svg {display:none}
+  #compare-toggle {padding-inline:7px;font-size:.77rem}
+  .sheet-page .level-pill {font-size:.8rem;padding-inline:2px}
+  .sheet-page .level-nav {gap:4px}
+  .sheet-page .level-row {gap:7px}
+  .comparing .app-shell {width:calc(100% - 18px)}
+  .compare-filters :is(select,input) {font-size:.8rem}
+}
+@media(max-width:365px) {
+  .sheet-page .level-pill {font-size:.71rem}
+  #compare-toggle {font-size:.7rem;padding-inline:4px}
+  #compare-rank-grid span {font-size:.67rem;padding-inline:3px;gap:2px}
+  .compare-box h2 {font-size:.87rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  .compare-rail b,.compare-clip .song-card {transition:none}
+}

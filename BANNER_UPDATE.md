@@ -39,11 +39,17 @@ node -e "const f=process.argv[1], b=require('node:fs').readFileSync('lamp-covers
 - **UPPER**　优先找专用横幅。当前 `base-covers.json` 中有 4 张 S-RANDOM 的 UPPER 谱面暂用同曲原版图，界面标注「原曲封面」。找到专用图后给 UPPER 自己的编号补图并移除 `baseCoverId`，保留普通版原图。新例外需人工核实同曲、同艺人并同步检查测试中的 `allowedBases`。
 - **追溯**　`lamp-covers-local/bindings.json` 可从 `chartId` 查到 `songId`、匹配方式和文件。网站的 `icon/banners/46.json` 至 `50.json`、`Sran1.json` 至 `Sran5.json` 都由程序生成。缺图时页面和导出仍会保留文字。
 
+## 对照点灯顺序
+
+常规曲表新增、改名或升降级后，按官网曲名顺和ジャンル顺核对 [diff/compare.json](diff/compare.json)。每行依次为解码后的稳定谱面 ID、艺人、曲名首字读音、该等级内的曲风顺位和曲风首字读音。行按等级内的曲名顺排列，两种排序均为五十音、数字、英字、其他符号。曲风顺位可用不重复的小数插入。
+
+新谱面暂缺索引时会排在对应分组末尾，无法识别读音的归到 `#`，补全前不能按艺人搜索。更新索引后同步更换 [compare.js](compare.js) 中的索引版本号和 [sheet.html](sheet.html) 中的脚本版本号。
+
 ## 生成和发布
 
 ```powershell
 node scripts/build-banners.cjs
-node --test tests/banners.test.js tests/lamps.test.js
+node --test tests/banners.test.js tests/lamps.test.js tests/compare.test.js
 git status --short -- diff icon/banners scripts/build-banners.cjs tests/banners.test.js
 ```
 
