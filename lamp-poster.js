@@ -116,7 +116,7 @@
     ctx.fill();
   }
 
-  function banner(ctx, { player, level }, mascot, width) {
+  function banner(ctx, { player, level, pendingOnly }, mascot, width) {
     const extra = width - baseWidth;
     ctx.save();
     box(ctx, 0, 26, width, 190, 0, "#2bc8e8");
@@ -180,7 +180,7 @@
     ctx.strokeText(player, 245, 146, 576 + extra);
     ctx.fillStyle = "white";
     ctx.fillText(player, 245, 145, 576 + extra);
-    ctx.translate(1118 + extra, 121);
+    ctx.translate((pendingOnly ? 1018 : 1118) + extra, 121);
     ctx.rotate(-.065);
     ctx.textAlign = "center";
     ctx.font = "108px Titan";
@@ -188,6 +188,11 @@
     ctx.strokeText("Lv." + level, 0, 7);
     ctx.strokeText("Lv." + level, 0, 0);
     ctx.fillText("Lv." + level, 0, 0);
+    if (pendingOnly) {
+      box(ctx, 178, -32, 168, 72, 20, ink);
+      box(ctx, 183, -27, 158, 57, 15, "#ffe348");
+      text(ctx, "未clear", 262, 0, 40, ink, "center", 145, 1000);
+    }
     ctx.restore();
   }
 
@@ -298,14 +303,14 @@
     // Keep the same column boundaries across all difficulty groups, including partial rows.
     const w = (width - 2 * margin - rail - 2 * inset - (columns - 1) * columnGap) / columns;
     let y = 482 + Math.round((headerScale - 1) * 430);
-    for (const { major, minor, songs, cleared } of groups) {
+    for (const { major, minor, songs, cleared, total } of groups) {
       let section = sections.at(-1);
       if (section?.major !== major) {
         if (section) y += 22;
         section = { major, width, cellWidth: w, y, bands: [] };
         sections.push(section);
       }
-      const band = { minor, cleared, total: songs.length, y, rows: [] };
+      const band = { minor, cleared, total, y, rows: [] };
       section.bands.push(band);
       y += inset;
       for (let i = 0; i < songs.length; i += columns) {
@@ -579,10 +584,13 @@
     options.querySelector('[name="poster-art"][value="' + (pref?.withCovers === false ? "off" : "on") + '"]').checked = true;
     dialog.querySelector(".poster-mascot").innerHTML = window.POPN_UI.pop(data.color, Number(data.level) - 46);
     name.value = data.player;
-    save.download = "popn_clear-Lv" + data.level + ".png";
-    document.querySelector("#poster-title").textContent = "Lv." + data.level + " 点灯表";
+    save.download = "popn_clear-Lv" + data.level + (data.pendingOnly ? "-未clear" : "") + ".png";
+    document.querySelector("#poster-title").textContent = "Lv." + data.level + (data.pendingOnly ? " 未clear" : "") + " 点灯表";
+    dialog.querySelector(".poster-hint span").textContent = data.pendingOnly ? "FAIL 和 NO PLAY " : "本级全部曲目";
     const { total, clear, counts } = data.stats;
-    preview.alt = `共 ${total} 首，已通关 ${clear} 首，Full Combo ${counts.fc} 首，Perfect ${counts.perfect} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`;
+    preview.alt = data.pendingOnly
+      ? `未clear 共 ${counts.fail + counts.blank} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`
+      : `共 ${total} 首，已通关 ${clear} 首，Full Combo ${counts.fc} 首，Perfect ${counts.perfect} 首，失败 ${counts.fail} 首，未游玩 ${counts.blank} 首`;
     refresh();
     dialog.showModal();
   }
