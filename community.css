@@ -145,30 +145,11 @@
   height: 100%;
 }
 
-.detail-totals {
-  display: flex;
-  justify-content: space-between;
-  font-size: .9rem;
-  font-weight: 900;
-}
-
-.detail-totals span { color: var(--muted); }
-.detail-segments { display: flex; }
 .detail-clear { --lamp-color: var(--clear); }
 .detail-fc { --lamp-color: var(--fc); }
 .detail-perfect { --lamp-color: var(--perfect); }
 .detail-fail { --lamp-color: var(--fail); }
 .detail-blank { --lamp-color: #dfe2ea; }
-.detail-segments span { background: var(--lamp-color); }
-.detail-segments + .detail-metrics span::before {
-  content: "";
-  display: inline-block;
-  width: .8em;
-  height: .8em;
-  margin-right: .5em;
-  border-radius: 50%;
-  background: var(--lamp-color);
-}
 
 .detail-toolbar, .detail-sort {
   display: flex;
@@ -245,35 +226,39 @@
   color: var(--muted);
   font-size: .8rem;
 }
-.normal-room .detail-summary { gap: 9px; }
-.normal-room .detail-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+.normal-room .player-detail-panel:has(.compare-stats) {
+  background: linear-gradient(#ffe251 0 6px, white 6px);
 }
-.normal-room .detail-metrics div { text-align: center; padding: 9px 0 6px; }
-.normal-room .detail-metrics span { font-size: 10px; letter-spacing: 0; }
-.normal-room .detail-metrics span::before { margin-right: 3px; width: 6px; height: 6px; }
-.rank-aa { --grade: #2764b0; --grade-bg: #e9f3ff; }
-.rank-aaa { --grade: #7841b1; --grade-bg: #f3ebff; }
-.rank-s { --grade: #935300; --grade-bg: #fff1c4; }
-.detail-ranks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+.normal-room .compare-stats {
+  margin: 15px 0 16px;
+  gap: 10px 12px;
+  container: dossier / inline-size;
 }
-.detail-ranks div {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 5px 0;
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--grade);
-  background: var(--grade-bg);
-  font-weight: 900;
+.normal-room #compare-pie { width: min(36cqi, 132px); }
+@container dossier (min-width: 625px) {
+  .compare-totals { grid-row: 1 / 3; }
+  .compare-ranks { align-self: end; }
+  #compare-rank-grid { grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }
+  #compare-legend { grid-column: 2; align-self: start; }
 }
-.detail-ranks strong { font-size: 16px; }
+@container dossier (max-width: 365px) {
+  .compare-totals h3 { font-size: .9rem; }
+  #compare-rank-grid { column-gap: 5px; }
+  #compare-rank-grid span { padding: 1px 5px 1px 3px; gap: 3px; }
+  #compare-legend span { font-size: .7rem; gap: 3px; }
+  #compare-legend span::before { width: 8px; height: 8px; }
+}
+@container dossier (max-width: 310px) {
+  #compare-legend { justify-content: center; column-gap: 12px; }
+  #compare-legend span { flex-basis: 28%; justify-content: center; }
+  .compare-totals h3 { font-size: .8rem; }
+  #compare-pie strong { font-size: 1.05rem; }
+  #compare-count { font-size: .83rem; }
+  #compare-rank-grid { column-gap: 3px; }
+  #compare-rank-grid span { padding-inline: 2px; font-size: .68rem; gap: 2px; }
+  #compare-rank-grid img { width: 17px; height: 17px; }
+  #compare-rank-grid b { font-size: .78rem; }
+}
 
 .detail-song-list {
   display: grid;
@@ -644,6 +629,8 @@
 .guestbook-form-footer button {min-height:38px;font-size:.86rem}
 @media(max-width:1240px) {
   .lounge-grid {grid-template-columns:100%}
+  /* Reserve room for the chart and list so scrolling can reach the dossier while it loads. */
+  .normal-room .player-detail-panel:has(.loading-line) {min-height:calc(100dvh - 24px)}
 }
 @media(max-width:950px) {
   .lounge-heading {padding:20px}

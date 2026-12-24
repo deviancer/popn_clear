@@ -76,7 +76,70 @@
     parent.prepend(image);
   }
 
-  window.POPN_UI = { icon, pop, loadBanners, bannerUrl, addBanner };
+  const lampTypes = [
+    ["perfect", "Perfect", "#ffe136"], ["fc", "FC", "#3dd9ed"], ["clear", "Clear", "#f64942"],
+    ["fail", "Fail", "#9ba1ac"], ["blank", "未记录", "#191927"],
+  ];
+
+  // The comparison sheet and player dossier use the same chart and exact rank buckets.
+  function renderLampStats(panel, { level, counts, total, rankLevels }) {
+    const find = selector => panel.querySelector(selector);
+    if (!panel.firstElementChild) {
+      panel.innerHTML = `
+        <div class="compare-totals">
+          <h3><span id="compare-level"></span> CLEAR</h3>
+          <div id="compare-pie"><strong></strong></div>
+          <b id="compare-count"></b>
+        </div>
+        <div class="compare-ranks">
+          <h3>RANK</h3>
+          <div id="compare-rank-grid"></div>
+        </div>
+        <div id="compare-legend"></div>`;
+      const grid = find("#compare-rank-grid");
+      for (const rank of window.POPN_LAMPS.scoreRanks) {
+        if (rank.value === "s_7_failed") continue;
+        const entry = document.createElement("span");
+        const icon = new Image(21, 21);
+        icon.src = "./icon/" + rank.value + ".png";
+        icon.alt = "";
+        entry.dataset.rank = rank.level;
+        entry.append(icon, rank.label, document.createElement("b"));
+        grid.append(entry);
+      }
+      const legend = find("#compare-legend");
+      for (const [, , color] of lampTypes) {
+        const item = document.createElement("span");
+        item.style.setProperty("--color", color);
+        legend.append(item);
+      }
+    }
+
+    const clear = counts.clear + counts.fc + counts.perfect;
+    const percent = count => total ? count * 100 / total : 0;
+    find("#compare-level").textContent = "Lv." + level;
+    find("#compare-count").textContent = clear + " / " + total;
+    find("#compare-pie strong").textContent = Math.floor(percent(clear)) + "%";
+    const legend = find("#compare-legend");
+    let sum = 0;
+    const stops = lampTypes.map(([key, label, color], index) => {
+      legend.children[index].textContent = label + " " + counts[key];
+      const start = sum;
+      sum += counts[key];
+      return `${color} ${percent(start)}% ${percent(sum)}%`;
+    });
+    find("#compare-pie").style.background = "conic-gradient(" + stops.join(",") + ")";
+
+    const ranks = Array(13).fill(0);
+    for (const rank of rankLevels) {
+      if (rank) ranks[rank]++;
+    }
+    for (const entry of find("#compare-rank-grid").children) {
+      entry.lastElementChild.textContent = ranks[entry.dataset.rank];
+    }
+  }
+
+  window.POPN_UI = { icon, pop, loadBanners, bannerUrl, addBanner, renderLampStats };
   const header = document.querySelector(".site-head");
   if (!header) return;
   const page = header.dataset.page;

@@ -1,5 +1,5 @@
 // The comparison view borrows the normal sheet's list, cards and record handlers.
-window.createSongCompare = function ({ list, renderCard, makeSongSearch, matchesLamp, read, statistics, iconPath }) {
+window.createSongCompare = function ({ list, renderCard, makeSongSearch, matchesLamp, read, statistics }) {
   const view = document.querySelector("#compare-view");
   const find = selector => view.querySelector(selector);
   const message = find(".compare-message");
@@ -10,10 +10,6 @@ window.createSongCompare = function ({ list, renderCard, makeSongSearch, matches
   const position = find("#compare-position");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const steps = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 };
-  const lampTypes = [
-    ["perfect", "Perfect", "#ffe136"], ["fc", "FC", "#3dd9ed"], ["clear", "Clear", "#f64942"],
-    ["fail", "Fail", "#9ba1ac"], ["blank", "未记录", "#191927"],
-  ];
   let catalog, metadata, level, request, motion;
   let sequence = [], index = 0, order = "title";
   try {
@@ -158,43 +154,9 @@ window.createSongCompare = function ({ list, renderCard, makeSongSearch, matches
 
   function updateStats() {
     if (!sequence.length) return;
-    const { total, clear, counts } = statistics();
-    find("#compare-level").textContent = "Lv." + level;
-    find("#compare-count").textContent = clear + " / " + total;
-    find("#compare-pie strong").textContent = Math.floor(clear * 100 / total) + "%";
-    let sum = 0;
-    const stops = [];
-    const legend = lampTypes.map(([key, label, color]) => {
-      const start = sum;
-      sum += counts[key];
-      stops.push(color + " " + start / total * 100 + "% " + sum / total * 100 + "%");
-      const item = document.createElement("span");
-      item.style.setProperty("--color", color);
-      item.textContent = label + " " + counts[key];
-      return item;
-    });
-    find("#compare-pie").style.background = "conic-gradient(" + stops.join(",") + ")";
-    find("#compare-legend").replaceChildren(...legend);
-
-    const ranks = Array(13).fill(0);
-    for (const song of catalog) {
-      const rank = window.POPN_LAMPS.scoreRank(read(song).scoreRank);
-      if (rank) ranks[rank.level]++;
-    }
-    const grid = find("#compare-rank-grid");
-    if (!grid.children.length) {
-      for (const rank of window.POPN_LAMPS.scoreRanks) {
-        if (rank.value === "s_7_failed") continue;
-        const entry = document.createElement("span");
-        const icon = new Image(21, 21);
-        icon.src = iconPath(rank.value);
-        icon.alt = "";
-        entry.dataset.rank = rank.level;
-        entry.append(icon, rank.label, document.createElement("b"));
-        grid.append(entry);
-      }
-    }
-    for (const entry of grid.children) entry.lastElementChild.textContent = ranks[entry.dataset.rank];
+    const { total, counts } = statistics();
+    const rankLevels = catalog.map(song => window.POPN_LAMPS.scoreRank(read(song).scoreRank)?.level);
+    window.POPN_UI.renderLampStats(find(".compare-stats"), { level, counts, total, rankLevels });
     if (filter.value !== "all") search();
   }
 

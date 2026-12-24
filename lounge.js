@@ -883,17 +883,6 @@ function renderPlayerDetailLoading(row) {
   playerDetailPanel.append(eyebrow, title, loading);
 }
 
-function appendDetailMetric(parent, label, value) {
-  const item = document.createElement("div");
-  item.className = `detail-${label}`;
-  const strong = document.createElement("strong");
-  const span = document.createElement("span");
-  strong.textContent = value;
-  span.textContent = label;
-  item.append(strong, span);
-  parent.append(item);
-}
-
 function createDetailSongRow({ song, record, kind }) {
   const row = document.createElement("article");
   row.className = `detail-song detail-${kind}`;
@@ -952,8 +941,6 @@ function renderPlayerDetail(row, records, songCatalog) {
       score: record.score && Number.isFinite(Number(record.score)) ? Number(record.score) : null,
     };
   });
-  const cleared = counts.clear + counts.fc + counts.perfect;
-
   playerDetailPanel.replaceChildren();
 
   const eyebrow = document.createElement("p");
@@ -965,39 +952,12 @@ function renderPlayerDetail(row, records, songCatalog) {
   updated.className = "detail-updated";
   updated.textContent = `更新时间：${formatDateTime(row.updated_at)}`;
 
-  const summary = document.createElement("div");
-  summary.className = "detail-summary";
-  const totals = document.createElement("div");
-  totals.className = "detail-totals";
-  const unplayed = document.createElement("span");
-  unplayed.textContent = `未点灯 ${counts.blank}`;
-  totals.append(`已通关 ${cleared} / ${songCatalog.length}`, unplayed);
-  const meter = document.createElement("div");
-  meter.className = "detail-meter detail-segments";
-  meter.setAttribute("aria-hidden", "true");
-  const metrics = document.createElement("div");
-  metrics.className = "detail-metrics";
-  for (const [kind, count] of Object.entries(counts)) {
-    if (kind !== "blank") appendDetailMetric(metrics, kind, count);
-    if (!count) continue;
-    const segment = document.createElement("span");
-    segment.className = `detail-${kind}`;
-    segment.style.flexGrow = count;
-    segment.title = `${DETAIL_KIND_LABELS[kind]} · ${count}`;
-    meter.append(segment);
-  }
-  const grades = document.createElement("div");
-  grades.className = "detail-ranks";
-  const rankCounts = window.POPN_LAMPS.countRanks(entries, entry => entry.record);
-  for (const [rank, count] of Object.entries(rankCounts)) {
-    const item = document.createElement("div");
-    item.className = "rank-" + rank.toLowerCase();
-    const value = document.createElement("strong");
-    value.textContent = count;
-    item.append("≥" + rank, value);
-    grades.append(item);
-  }
-  summary.append(totals, meter, metrics, grades);
+  const summary = document.createElement("section");
+  summary.className = "compare-stats";
+  summary.setAttribute("aria-label", "本级成绩");
+  window.POPN_UI.renderLampStats(summary, {
+    level: row.level, counts, total: entries.length, rankLevels: entries.map(entry => entry.rank),
+  });
 
   const toolbar = document.createElement("div");
   toolbar.className = "detail-toolbar";

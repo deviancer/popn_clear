@@ -1820,7 +1820,7 @@ document.addEventListener("keydown", (event) => {
 
 const compareToggle = document.querySelector("#compare-toggle");
 const comparison = window.createSongCompare({
-  list: songList, renderCard, makeSongSearch, matchesLamp, iconPath,
+  list: songList, renderCard, makeSongSearch, matchesLamp,
   read: song => recordForSong(loadState(currentLevel), song),
   statistics: () => levelStatistics(songs, loadState(currentLevel)),
 });
